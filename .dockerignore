@@ -1,0 +1,8 @@
+**/bin
+**/obj
+**/node_modules
+**/wwwroot
+planning
+.git
+.env
+*.db
