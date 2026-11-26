@@ -1,5 +1,6 @@
 using BsgOrderBook.Web.Data;
 using BsgOrderBook.Web.Exchange;
+using BsgOrderBook.Web.Services;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,11 @@ builder.Services.AddDbContextFactory<AuditDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Audit")));
 
 builder.Services.AddSingleton<ISnapshotAuditStore, SnapshotAuditStore>();
+
+builder.Services.AddSingleton<OrderBookCache>();
+builder.Services.AddSingleton<OrderBookIngestionService>();
+builder.Services.AddHostedService<BitstampPollingService>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 var app = builder.Build();
 
