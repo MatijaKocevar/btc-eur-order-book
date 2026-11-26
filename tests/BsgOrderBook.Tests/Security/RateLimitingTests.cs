@@ -10,7 +10,7 @@ namespace BsgOrderBook.Tests.Security;
 
 public sealed class RateLimitingTests
 {
-    private const int QuotePermitLimit = 30;
+    private const int QuotePermitLimit = 120;
 
     [Fact]
     public async Task QuoteEndpoint_ExceedsPermitLimit_ReturnsTooManyRequests()

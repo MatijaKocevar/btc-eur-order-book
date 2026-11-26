@@ -8,7 +8,6 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js'
-import type { Plugin } from 'chart.js'
 import { Line } from 'react-chartjs-2'
 import { buildDepthSeries } from '../lib/depth-series'
 import { formatBtc, formatEur, formatEurCompact } from '../lib/format'
@@ -18,27 +17,6 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 
 type DepthChartProps = {
   snapshot: OrderBookSnapshot
-}
-
-function createMidPriceLine(price: number): Plugin<'line'> {
-  return {
-    id: 'mid-price-line',
-    afterDraw(chart) {
-      const x = chart.scales.x.getPixelForValue(price)
-      const { top, bottom } = chart.chartArea
-      const context = chart.ctx
-
-      context.save()
-      context.beginPath()
-      context.setLineDash([4, 4])
-      context.moveTo(x, top)
-      context.lineTo(x, bottom)
-      context.lineWidth = 1
-      context.strokeStyle = 'rgba(148, 163, 184, 0.6)'
-      context.stroke()
-      context.restore()
-    },
-  }
 }
 
 export function DepthChart({ snapshot }: DepthChartProps) {
@@ -52,19 +30,25 @@ export function DepthChart({ snapshot }: DepthChartProps) {
     snapshot.bestBid !== null && snapshot.bestAsk !== null
       ? (snapshot.bestBid + snapshot.bestAsk) / 2
       : (minPrice + maxPrice) / 2
-  const xMin = minPrice
-  const xMax = maxPrice > minPrice ? maxPrice : minPrice + 1
+  const halfRange = Math.max(midPrice - minPrice, maxPrice - midPrice, 1)
+  const xMin = midPrice - halfRange
+  const xMax = midPrice + halfRange
+  const bidSeries =
+    bids.length > 0 && bids[0].x > xMin ? [{ x: xMin, y: bids[0].y }, ...bids] : bids
+  const askSeries =
+    asks.length > 0 && asks[asks.length - 1].x < xMax
+      ? [...asks, { x: xMax, y: asks[asks.length - 1].y }]
+      : asks
   const yStep = Math.max(1, Math.ceil(maxBtc / 6))
   const yMax = Math.max(yStep, Math.ceil(maxBtc / yStep) * yStep)
 
   return (
     <Line
-      plugins={[createMidPriceLine(midPrice)]}
       data={{
         datasets: [
           {
             label: 'Bids',
-            data: bids,
+            data: bidSeries,
             borderColor: '#22c55e',
             backgroundColor: 'rgba(34, 197, 94, 0.18)',
             fill: 'origin',
@@ -74,13 +58,25 @@ export function DepthChart({ snapshot }: DepthChartProps) {
           },
           {
             label: 'Asks',
-            data: asks,
+            data: askSeries,
             borderColor: '#ef4444',
             backgroundColor: 'rgba(239, 68, 68, 0.18)',
             fill: 'origin',
             stepped: 'middle',
             pointRadius: 0,
             borderWidth: 2,
+          },
+          {
+            label: 'Mid',
+            data: [
+              { x: midPrice, y: 0 },
+              { x: midPrice, y: yMax },
+            ],
+            borderColor: 'rgba(148, 163, 184, 0.6)',
+            borderWidth: 1,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false,
           },
         ],
       }}
@@ -112,8 +108,12 @@ export function DepthChart({ snapshot }: DepthChartProps) {
           },
         },
         plugins: {
-          legend: { position: 'top' },
+          legend: {
+            position: 'top',
+            labels: { filter: (item) => item.text !== 'Mid' },
+          },
           tooltip: {
+            filter: (item) => item.dataset.label !== 'Mid',
             callbacks: {
               label: (context) => {
                 const price = context.parsed.x ?? 0

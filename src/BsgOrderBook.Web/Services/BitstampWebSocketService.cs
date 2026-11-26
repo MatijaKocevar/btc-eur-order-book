@@ -144,7 +144,8 @@ public sealed class BitstampWebSocketService(
 
     private async Task PublishLoopAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+        TimeSpan tolerance = TimeSpan.FromMilliseconds(100);
         var lastPublishedAt = DateTimeOffset.MinValue;
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
@@ -152,7 +153,7 @@ public sealed class BitstampWebSocketService(
             DateTimeOffset now = timeProvider.GetUtcNow();
             TimeSpan interval = TimeSpan.FromSeconds(publishSettings.CurrentIntervalSeconds);
 
-            if (now - lastPublishedAt < interval)
+            if (now - lastPublishedAt < interval - tolerance)
             {
                 continue;
             }
