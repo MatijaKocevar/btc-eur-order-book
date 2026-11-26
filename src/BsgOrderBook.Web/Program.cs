@@ -42,6 +42,9 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 using (var db = await app.Services
     .GetRequiredService<IDbContextFactory<AuditDbContext>>()
     .CreateDbContextAsync())
