@@ -1,4 +1,7 @@
+using BsgOrderBook.Web.Security;
 using BsgOrderBook.Web.Services;
+
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BsgOrderBook.Web.Api;
 
@@ -18,7 +21,7 @@ public static class OrderBookEndpoints
             }
 
             return Results.Ok(OrderBookResponseMapper.FromSnapshot(snapshot));
-        });
+        }).RequireRateLimiting(RateLimitPolicies.Api);
 
         return app;
     }

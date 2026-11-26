@@ -1,5 +1,8 @@
 using BsgOrderBook.Web.Api.Contracts;
 using BsgOrderBook.Web.Data;
+using BsgOrderBook.Web.Security;
+
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BsgOrderBook.Web.Api;
 
@@ -17,7 +20,8 @@ public static class AuditEndpoints
                 return Results.Ok(snapshots
                     .Select(SnapshotSummaryResponse.FromSummary)
                     .ToArray());
-            });
+            })
+            .RequireRateLimiting(RateLimitPolicies.Audit);
 
         return app;
     }
