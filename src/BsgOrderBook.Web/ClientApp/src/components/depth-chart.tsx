@@ -8,6 +8,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js'
+import type { Plugin } from 'chart.js'
 import { Line } from 'react-chartjs-2'
 import { buildDepthSeries } from '../lib/depth-series'
 import { formatBtc, formatEur, formatEurCompact } from '../lib/format'
@@ -19,6 +20,27 @@ type DepthChartProps = {
   snapshot: OrderBookSnapshot
 }
 
+function createMidPriceLine(price: number): Plugin<'line'> {
+  return {
+    id: 'mid-price-line',
+    afterDraw(chart) {
+      const x = chart.scales.x.getPixelForValue(price)
+      const { top, bottom } = chart.chartArea
+      const context = chart.ctx
+
+      context.save()
+      context.beginPath()
+      context.setLineDash([4, 4])
+      context.moveTo(x, top)
+      context.lineTo(x, bottom)
+      context.lineWidth = 1
+      context.strokeStyle = 'rgba(148, 163, 184, 0.6)'
+      context.stroke()
+      context.restore()
+    },
+  }
+}
+
 export function DepthChart({ snapshot }: DepthChartProps) {
   const { bids, asks } = buildDepthSeries(snapshot)
   const points = [...bids, ...asks]
@@ -26,13 +48,19 @@ export function DepthChart({ snapshot }: DepthChartProps) {
   const minPrice = prices.length > 0 ? Math.min(...prices) : 0
   const maxPrice = prices.length > 0 ? Math.max(...prices) : 1
   const maxBtc = points.length > 0 ? Math.max(...points.map((point) => point.y)) : 1
-  const xMin = Math.floor(minPrice / 250) * 250
-  const xMax = Math.max(xMin + 250, Math.ceil(maxPrice / 250) * 250)
+  const midPrice =
+    snapshot.bestBid !== null && snapshot.bestAsk !== null
+      ? (snapshot.bestBid + snapshot.bestAsk) / 2
+      : (minPrice + maxPrice) / 2
+  const halfRange = Math.max(500, Math.round((midPrice * 0.01) / 500) * 500)
+  const xMin = Math.floor((midPrice - halfRange) / 500) * 500
+  const xMax = xMin + halfRange * 2
   const yStep = Math.max(1, Math.ceil(maxBtc / 6))
   const yMax = Math.max(yStep, Math.ceil(maxBtc / yStep) * yStep)
 
   return (
     <Line
+      plugins={[createMidPriceLine(midPrice)]}
       data={{
         datasets: [
           {
@@ -41,7 +69,7 @@ export function DepthChart({ snapshot }: DepthChartProps) {
             borderColor: '#22c55e',
             backgroundColor: 'rgba(34, 197, 94, 0.18)',
             fill: 'origin',
-            stepped: true,
+            stepped: 'middle',
             pointRadius: 0,
             borderWidth: 2,
           },
@@ -51,7 +79,7 @@ export function DepthChart({ snapshot }: DepthChartProps) {
             borderColor: '#ef4444',
             backgroundColor: 'rgba(239, 68, 68, 0.18)',
             fill: 'origin',
-            stepped: true,
+            stepped: 'middle',
             pointRadius: 0,
             borderWidth: 2,
           },
