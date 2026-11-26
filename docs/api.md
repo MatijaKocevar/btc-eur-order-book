@@ -1,6 +1,6 @@
 # API
 
-Base URL: `http://localhost:8080` in Docker, `http://localhost:5000` for local `dotnet run`.
+Base URL: `http://localhost:8080` in Docker. With the local development command in the README, the backend listens on `http://localhost:5000`.
 
 ## GET /api/order-book
 

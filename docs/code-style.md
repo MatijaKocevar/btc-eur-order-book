@@ -4,7 +4,7 @@ These rules are part of the deliverable. The reviewer should be able to read the
 
 ## Non-negotiables
 
-- **No comments in C#.** No `//`, no `/* */`, no XML doc comments. If a line needs a comment, the name is wrong or the method is doing too much.
+- **No comments in C#.** No `//`, no `/* */`, no XML doc comments. If a line needs a comment, the name is wrong or the method is doing too much. Generated EF Core migration files are exempt; do not hand-edit them.
 - **No comments in JavaScript, CSS, or HTML.** Use names and structure instead.
 - **Small classes.** One responsibility per class. If a class needs "and" to describe it, split it.
 - **Small methods.** Guard clauses first, then the happy path. Extract parsing, mapping, and formatting into named methods.
