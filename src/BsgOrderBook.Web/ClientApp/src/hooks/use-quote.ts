@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ApiError } from '../api/http'
 import { fetchQuote } from '../api/quote-api'
 import type { Quote } from '../lib/quote-types'
 
@@ -12,6 +13,14 @@ type QuoteLoad = {
   amount: number
   quote: Quote | null
   error: string | null
+}
+
+function describeQuoteError(caughtError: unknown): string {
+  if (caughtError instanceof ApiError && caughtError.status === 503) {
+    return 'Waiting for market data.'
+  }
+
+  return 'Could not price this order. Retrying on the next update.'
 }
 
 export function useQuote(amount: number | null, refreshKey: string): QuoteState {
@@ -36,10 +45,7 @@ export function useQuote(amount: number | null, refreshKey: string): QuoteState 
         }
       } catch (caughtError: unknown) {
         if (!controller.signal.aborted) {
-          const message =
-            caughtError instanceof Error ? caughtError.message : 'Could not price this order'
-
-          setLoad({ amount, quote: null, error: message })
+          setLoad({ amount, quote: null, error: describeQuoteError(caughtError) })
         }
       } finally {
         if (!controller.signal.aborted) {
