@@ -1,5 +1,7 @@
+using BsgOrderBook.Web.Data;
 using BsgOrderBook.Web.Exchange;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,7 +17,19 @@ builder.Services.AddHttpClient<IBitstampClient, BitstampClient>((serviceProvider
     httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("BsgOrderBook/1.0");
 });
 
+builder.Services.AddDbContextFactory<AuditDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Audit")));
+
+builder.Services.AddSingleton<ISnapshotAuditStore, SnapshotAuditStore>();
+
 var app = builder.Build();
+
+using (var db = await app.Services
+    .GetRequiredService<IDbContextFactory<AuditDbContext>>()
+    .CreateDbContextAsync())
+{
+    await db.Database.MigrateAsync();
+}
 
 app.MapGet("/", () => "Hello World!");
 
