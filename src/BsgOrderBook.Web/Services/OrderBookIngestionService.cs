@@ -6,7 +6,8 @@ namespace BsgOrderBook.Web.Services;
 
 public sealed class OrderBookIngestionService(
     ISnapshotAuditStore auditStore,
-    OrderBookCache cache)
+    OrderBookCache cache,
+    IOrderBookUpdatePublisher publisher)
 {
     public async Task<OrderBookSnapshot> IngestAsync(
         string rawJson,
@@ -18,6 +19,8 @@ public sealed class OrderBookIngestionService(
         await auditStore.RecordAsync(snapshot, rawJson, cancellationToken);
 
         cache.Replace(snapshot);
+
+        await publisher.PublishAsync(snapshot, cancellationToken);
 
         return snapshot;
     }

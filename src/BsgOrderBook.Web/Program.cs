@@ -1,6 +1,9 @@
+using System.Text.Json;
+
 using BsgOrderBook.Web.Api;
 using BsgOrderBook.Web.Data;
 using BsgOrderBook.Web.Exchange;
+using BsgOrderBook.Web.Hubs;
 using BsgOrderBook.Web.Services;
 
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +29,14 @@ builder.Services.AddSingleton<ISnapshotAuditStore, SnapshotAuditStore>();
 
 builder.Services.AddSingleton<OrderBookCache>();
 builder.Services.AddSingleton<OrderBookIngestionService>();
+
+builder.Services
+    .AddSignalR()
+    .AddJsonProtocol(options =>
+        options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
+
+builder.Services.AddSingleton<IOrderBookUpdatePublisher, SignalROrderBookPublisher>();
+
 builder.Services.AddHostedService<BitstampPollingService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
@@ -39,5 +50,6 @@ using (var db = await app.Services
 }
 
 app.MapOrderBookEndpoints();
+app.MapHub<OrderBookHub>("/hubs/order-book");
 
 app.Run();
