@@ -56,7 +56,7 @@ public sealed class RateLimitingTests
             builder.ConfigureServices(services =>
             {
                 var pollingService = services.SingleOrDefault(
-                    descriptor => descriptor.ImplementationType == typeof(BitstampPollingService));
+                    descriptor => descriptor.ImplementationType == typeof(BitstampWebSocketService));
 
                 if (pollingService is not null)
                 {

@@ -33,9 +33,9 @@
 │   4. publish via IOrderBookUpdatePublisher                          │
 │         ▲                               │                           │
 │         │                               │                           │
-│  BitstampPollingService (timer + error boundary)                    │
+│  BitstampWebSocketService (stream + reconnect + 1s publish)         │
 │         │                               │                           │
-│         └── BitstampClient (HttpClient) │                           │
+│         └── wss://ws.bitstamp.net       │                           │
 │                                         │                           │
 │  SignalROrderBookPublisher ─────────────┘                           │
 │                                                                     │
@@ -54,7 +54,7 @@
 
 **No state library.** `useState` and two small hooks are enough. Redux/Zustand would be noise.
 
-**Polling instead of websockets.** Bitstamp's public REST book is keyless and trivially debuggable with `curl`. Websocket feeds require reconnect/backoff/heartbeat handling that would dominate the code without improving the result. A 3-second poll is well inside Bitstamp's public rate limits.
+**WebSocket stream instead of REST polling.** Bitstamp pushes full `order_book_btceur` snapshots over `wss://ws.bitstamp.net`. The client reconnects with a short backoff and resubscribes. The feed is coalesced to one displayed/audited snapshot per second, keeping PostgreSQL and SignalR traffic manageable while the market data itself is real-time.
 
 **SignalR instead of custom websockets.** It is part of ASP.NET Core, handles reconnects on the client, and gives us a clean `IHubContext` push from a background service.
 
@@ -66,9 +66,9 @@
 
 ## Data flow
 
-1. `BitstampPollingService` starts immediately and then every `Bitstamp:PollIntervalSeconds`. It owns timing and the per-iteration error boundary only.
-2. `BitstampClient` fetches `https://www.bitstamp.net/api/v2/order_book/btceur/` and returns the raw JSON string.
-3. `OrderBookIngestionService` passes the raw payload to `BitstampOrderBookParser`, which deserializes it, parses prices/amounts as `decimal` with invariant culture, sorts bids descending and asks ascending, and attaches `AcquiredAtUtc`.
+1. `BitstampWebSocketService` subscribes to `order_book_btceur`, receives full snapshots, and keeps the newest one. It reconnects and resubscribes on failure.
+2. The WebSocket envelope is parsed into a `BitstampOrderBookResponse`.
+3. Once per `PublishIntervalSeconds`, the newest pending snapshot is parsed with `BitstampOrderBookParser`: prices/amounts as `decimal` with invariant culture, bids descending, asks ascending, and `AcquiredAtUtc` attached.
 4. `SnapshotAuditStore` appends one row containing the acquisition time, exchange timestamp, raw JSON, counts, and best prices.
 5. Only after the insert succeeds does `OrderBookCache` swap in the new immutable snapshot.
 6. `SignalROrderBookPublisher` broadcasts `OrderBookUpdated` with the API response contract.
@@ -191,11 +191,11 @@ Guarantees:
 - One row per acquired snapshot that was eligible to be displayed.
 - No update/delete endpoints. The app only inserts.
 - The audit write happens before cache swap and broadcast.
-- If the write fails, the snapshot is not broadcast. The poller logs the failure and retries on the next tick.
+- If the write fails, the snapshot is not broadcast. The service logs the failure and waits for the next publish tick.
 
 Persistence is provider-agnostic: the app uses `AuditDbContext` and `ISnapshotAuditStore`, no raw SQL. Switching to SQL Server later is the provider package, a `UseSqlServer` call, a connection string, and a new migration set. Do not maintain two providers at runtime.
 
-Operational note: at 3s polling this table grows quickly. For the demo that is fine; a production system would add retention/partitioning and store compressed payloads. Mention this in the README rather than building it.
+Operational note: at one published snapshot per second this table grows by roughly 86,400 rows/day. For the demo that is fine; a production system would add retention/partitioning and store compressed payloads.
 
 ## Configuration
 
@@ -204,9 +204,9 @@ Operational note: at 3s polling this table grows quickly. For the demo that is f
 ```json
 {
   "Bitstamp": {
-    "BaseUrl": "https://www.bitstamp.net",
+    "WebSocketUrl": "wss://ws.bitstamp.net",
     "Pair": "btceur",
-    "PollIntervalSeconds": 3
+    "PublishIntervalSeconds": 1
   },
   "ConnectionStrings": {
     "Audit": "Host=localhost;Port=5432;Database=bsg;Username=bsg;Password=bsg_dev_password"
@@ -214,7 +214,7 @@ Operational note: at 3s polling this table grows quickly. For the demo that is f
 }
 ```
 
-Environment variable overrides work out of the box (`Bitstamp__PollIntervalSeconds=5`).
+Environment variable overrides work out of the box (`Bitstamp__PublishIntervalSeconds=1`).
 
 ## Deployment
 
@@ -229,14 +229,14 @@ The app applies EF Core migrations on startup. It is a single-container deployme
 
 | Failure | Behaviour |
 |---|---|
-| Bitstamp timeout / non-200 | Log warning, keep last snapshot, retry next tick |
-| Malformed payload | Log error with response prefix, keep last snapshot, retry |
+| WebSocket disconnect / timeout | Log warning, keep last snapshot, reconnect and resubscribe |
+| Malformed message | Log warning with message prefix, keep last snapshot, wait for next message |
 | PostgreSQL insert fails | Log error, do **not** cache or broadcast that snapshot |
 | No snapshot yet | API returns `503`; UI shows "waiting for market data" |
 | SignalR drops | Client reconnects automatically; refetches `/api/order-book` after reconnect |
 | Snapshot older than 15s | UI marks the feed as stale |
 
-The polling loop catches per-iteration exceptions. A bad response must never terminate the hosted service.
+The receive and publish loops catch per-message exceptions. A bad message or disconnect must never terminate the hosted service.
 
 ## Frontend architecture
 

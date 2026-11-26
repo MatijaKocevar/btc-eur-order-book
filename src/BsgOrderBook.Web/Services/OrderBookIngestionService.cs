@@ -16,6 +16,14 @@ public sealed class OrderBookIngestionService(
     {
         var snapshot = BitstampOrderBookParser.Parse(rawJson, acquiredAtUtc);
 
+        return await IngestSnapshotAsync(snapshot, rawJson, cancellationToken);
+    }
+
+    public async Task<OrderBookSnapshot> IngestSnapshotAsync(
+        OrderBookSnapshot snapshot,
+        string rawJson,
+        CancellationToken cancellationToken)
+    {
         await auditStore.RecordAsync(snapshot, rawJson, cancellationToken);
 
         cache.Replace(snapshot);
