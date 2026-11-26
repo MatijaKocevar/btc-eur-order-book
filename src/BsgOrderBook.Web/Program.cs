@@ -54,6 +54,7 @@ using (var db = await app.Services
 
 app.MapOrderBookEndpoints();
 app.MapQuoteEndpoints();
+app.MapAuditEndpoints();
 app.MapHub<OrderBookHub>("/hubs/order-book");
 
 app.Run();
