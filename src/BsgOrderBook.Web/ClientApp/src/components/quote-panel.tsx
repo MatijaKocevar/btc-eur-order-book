@@ -19,7 +19,7 @@ export function QuotePanel({ snapshotAcquiredAtUtc }: QuotePanelProps) {
   const isDisabled = snapshotAcquiredAtUtc === null
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+    <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-4">
       <h2 className="text-lg font-semibold">Buy quote</h2>
       <p className="mt-1 text-sm text-slate-400">Enter the amount of BTC you want to buy.</p>
 
