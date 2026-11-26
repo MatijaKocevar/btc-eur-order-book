@@ -25,14 +25,16 @@ export function QuoteSummary({ quote }: QuoteSummaryProps) {
     <div className="space-y-4">
       <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
         <p className="text-xs uppercase tracking-wide text-slate-400">Total</p>
-        <p className="mt-1 text-3xl font-semibold text-emerald-400">{formatEur(quote.totalEur)}</p>
+        <p className="mt-1 text-3xl font-semibold tabular-nums text-emerald-400">
+          {formatEur(quote.totalEur)}
+        </p>
       </div>
 
       <dl className="space-y-2">
         {rows.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-3 text-sm">
             <dt className="text-slate-400">{row.label}</dt>
-            <dd className="text-right text-slate-100">{row.value}</dd>
+            <dd className="text-right tabular-nums text-slate-100">{row.value}</dd>
           </div>
         ))}
       </dl>

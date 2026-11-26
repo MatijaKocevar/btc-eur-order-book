@@ -24,7 +24,7 @@ export function AuditTable() {
         <button
           type="button"
           onClick={refresh}
-          className="rounded-lg border border-slate-700 px-3 py-1 text-sm text-slate-200 hover:border-sky-500 hover:text-sky-300"
+          className="rounded-lg border border-slate-700 px-3 py-1 text-sm text-slate-200 hover:border-sky-500 hover:text-sky-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
         >
           Refresh
         </button>
@@ -44,7 +44,10 @@ export function AuditTable() {
 
       {snapshots.length > 0 && (
         <div className="mt-4 overflow-x-auto">
-          <table aria-label="Recent snapshots" className="w-full min-w-[560px] text-left text-sm">
+          <table
+            aria-label="Recent snapshots"
+            className="w-full min-w-[560px] text-left text-sm tabular-nums"
+          >
             <thead>
               <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-400">
                 <th scope="col" className="px-3 py-2 font-medium">
