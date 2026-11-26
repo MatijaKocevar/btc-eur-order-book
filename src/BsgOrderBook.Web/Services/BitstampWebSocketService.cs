@@ -13,6 +13,7 @@ namespace BsgOrderBook.Web.Services;
 public sealed class BitstampWebSocketService(
     OrderBookIngestionService ingestion,
     IOptions<BitstampOptions> options,
+    OrderBookPublishSettings publishSettings,
     TimeProvider timeProvider,
     ILogger<BitstampWebSocketService> logger) : BackgroundService
 {
@@ -143,11 +144,19 @@ public sealed class BitstampWebSocketService(
 
     private async Task PublishLoopAsync(CancellationToken stoppingToken)
     {
-        TimeSpan interval = TimeSpan.FromSeconds(Math.Max(0.25, options.Value.PublishIntervalSeconds));
-        using var timer = new PeriodicTimer(interval);
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        var lastPublishedAt = DateTimeOffset.MinValue;
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
+            DateTimeOffset now = timeProvider.GetUtcNow();
+            TimeSpan interval = TimeSpan.FromSeconds(publishSettings.CurrentIntervalSeconds);
+
+            if (now - lastPublishedAt < interval)
+            {
+                continue;
+            }
+
             PendingSnapshot? pending;
 
             lock (_pendingLock)
@@ -167,6 +176,8 @@ public sealed class BitstampWebSocketService(
                     pending.Snapshot,
                     pending.RawJson,
                     stoppingToken);
+
+                lastPublishedAt = now;
 
                 logger.LogInformation(
                     "Published order book snapshot with {BidCount} bids and {AskCount} asks",
