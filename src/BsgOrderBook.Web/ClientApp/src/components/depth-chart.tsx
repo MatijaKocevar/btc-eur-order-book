@@ -10,7 +10,7 @@ import {
 } from 'chart.js'
 import { Line } from 'react-chartjs-2'
 import { buildDepthSeries } from '../lib/depth-series'
-import { formatBtc, formatEur } from '../lib/format'
+import { formatBtc, formatEur, formatEurCompact } from '../lib/format'
 import type { OrderBookSnapshot } from '../lib/order-book-types'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
@@ -21,6 +21,15 @@ type DepthChartProps = {
 
 export function DepthChart({ snapshot }: DepthChartProps) {
   const { bids, asks } = buildDepthSeries(snapshot)
+  const points = [...bids, ...asks]
+  const prices = points.map((point) => point.x)
+  const minPrice = prices.length > 0 ? Math.min(...prices) : 0
+  const maxPrice = prices.length > 0 ? Math.max(...prices) : 1
+  const maxBtc = points.length > 0 ? Math.max(...points.map((point) => point.y)) : 1
+  const xMin = Math.floor(minPrice / 250) * 250
+  const xMax = Math.max(xMin + 250, Math.ceil(maxPrice / 250) * 250)
+  const yStep = Math.max(1, Math.ceil(maxBtc / 6))
+  const yMax = Math.max(yStep, Math.ceil(maxBtc / yStep) * yStep)
 
   return (
     <Line
@@ -51,15 +60,28 @@ export function DepthChart({ snapshot }: DepthChartProps) {
       options={{
         responsive: true,
         maintainAspectRatio: false,
+        animation: false,
         interaction: { mode: 'nearest', intersect: false },
         scales: {
           x: {
             type: 'linear',
-            ticks: { callback: (value) => formatEur(Number(value)) },
+            min: xMin,
+            max: xMax,
+            ticks: {
+              autoSkip: true,
+              maxTicksLimit: 6,
+              maxRotation: 0,
+              minRotation: 0,
+              callback: (value) => formatEurCompact(Number(value)),
+            },
           },
           y: {
             beginAtZero: true,
-            ticks: { callback: (value) => formatBtc(Number(value)) },
+            max: yMax,
+            ticks: {
+              stepSize: yStep,
+              callback: (value) => formatBtc(Number(value)),
+            },
           },
         },
         plugins: {

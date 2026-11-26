@@ -22,7 +22,7 @@ export function App() {
       </header>
 
       <div className="mx-auto mt-8 grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <section className="flex h-[360px] flex-col rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:h-[520px]">
+        <section className="flex h-[360px] min-w-0 flex-col rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:h-[520px]">
           {status === 'error' && !snapshot && <p className="text-red-400">{error}</p>}
           {!snapshot && status !== 'error' && (
             <p className="text-slate-400">Loading order book...</p>

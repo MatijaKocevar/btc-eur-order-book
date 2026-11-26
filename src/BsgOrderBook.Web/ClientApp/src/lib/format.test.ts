@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { formatBtc, formatEur } from './format'
+import { formatBtc, formatEur, formatEurCompact } from './format'
 
 describe('formatEur', () => {
   it('includes the amount with cents', () => {
     expect(formatEur(30900)).toContain('30,900')
+  })
+})
+
+describe('formatEurCompact', () => {
+  it('omits cents for axis labels', () => {
+    expect(formatEurCompact(55100)).toContain('55,100')
+    expect(formatEurCompact(55100)).not.toContain('.')
   })
 })
 
