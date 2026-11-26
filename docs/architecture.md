@@ -54,7 +54,7 @@
 
 **No state library.** `useState` and two small hooks are enough. Redux/Zustand would be noise.
 
-**WebSocket stream instead of REST polling.** Bitstamp pushes full `order_book_btceur` snapshots over `wss://ws.bitstamp.net`. The client reconnects with a short backoff and resubscribes. The feed is coalesced to one displayed/audited snapshot per second, keeping PostgreSQL and SignalR traffic manageable while the market data itself is real-time.
+**WebSocket stream instead of REST polling.** Bitstamp pushes full `order_book_btceur` snapshots over `wss://ws.bitstamp.net`. The client reconnects with a short backoff and resubscribes. The feed is coalesced to one displayed/audited snapshot per second by default, keeping PostgreSQL and SignalR traffic manageable while the market data itself is real-time. The cadence is selectable at runtime (1, 3, or 10 seconds).
 
 **SignalR instead of custom websockets.** It is part of ASP.NET Core, handles reconnects on the client, and gives us a clean `IHubContext` push from a background service.
 
@@ -143,6 +143,7 @@ The HTTP surface uses ASP.NET Core **Minimal APIs**, not MVC controllers. Each f
 | GET | `/api/order-book` | Latest snapshot with `bestBid`, `bestAsk`, `spread`; `503` until the first audited snapshot exists |
 | GET | `/api/quote?amount=10` | Quote breakdown; `400` for invalid amount, `503` if no book |
 | GET | `/api/audit/snapshots?limit=20` | Recent snapshot summaries, newest first |
+| GET/PUT | `/api/settings` | Read or change the global 1/3/10-second publish cadence |
 
 `GET /api/order-book` response shape:
 

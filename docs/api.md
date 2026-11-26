@@ -73,6 +73,24 @@ Returns recent audit summaries, newest first. `limit` is clamped to 1–100.
 
 The raw exchange payload stays in PostgreSQL and is not returned by the list endpoint.
 
+## GET /api/settings
+
+Returns the current global publish interval.
+
+```json
+{ "publishIntervalSeconds": 1 }
+```
+
+## PUT /api/settings
+
+Sets the global publish interval. Allowed values: `1`, `3`, `10`.
+
+```json
+{ "publishIntervalSeconds": 3 }
+```
+
+Returns `200` with the applied value, or `400` for an unsupported interval. Applies immediately without a restart.
+
 ## SignalR
 
 Hub: `/hubs/order-book`

@@ -16,7 +16,7 @@ Short records of the choices that shape the project.
 
 **Why:** The brief asks for real-time updates. Bitstamp pushes full order book snapshots over `wss://ws.bitstamp.net`, so the backend can react immediately instead of polling. Publishing every WebSocket message would write several audit rows per second and overwhelm the database for little visual benefit, so the newest snapshot is coalesced to a one-second display/audit cadence.
 
-**Consequence:** The market feed is real-time; the browser and audit log update once per second. The cadence is configurable with `Bitstamp__PublishIntervalSeconds`. Reconnect and resubscribe logic lives in `BitstampWebSocketService`.
+**Consequence:** The market feed is real-time; the browser and audit log update at the selected cadence (1, 3, or 10 seconds). It can be changed from the UI without a restart. Reconnect and resubscribe logic lives in `BitstampWebSocketService`.
 
 ## ADR 003 — Audit before cache and broadcast
 
