@@ -485,3 +485,10 @@ $RECYCLE.BIN/
 node_modules/
 wwwroot/
 *.tsbuildinfo
+
+# Playwright
+.playwright-mcp/
+.playwright/
+playwright-report/
+test-results/
+blob-report/
