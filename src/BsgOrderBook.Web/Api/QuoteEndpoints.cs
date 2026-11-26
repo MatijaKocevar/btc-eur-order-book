@@ -1,4 +1,7 @@
+using BsgOrderBook.Web.Security;
 using BsgOrderBook.Web.Services;
+
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BsgOrderBook.Web.Api;
 
@@ -30,7 +33,7 @@ public static class QuoteEndpoints
             var result = QuoteCalculator.Calculate(snapshot, requestedAmount);
 
             return Results.Ok(QuoteResponseMapper.FromResult(result));
-        });
+        }).RequireRateLimiting(RateLimitPolicies.Quote);
 
         return app;
     }
