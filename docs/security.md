@@ -37,7 +37,7 @@ The realistic risks are request spam, scraping, and denial of service, not data 
 | Endpoint | Limit |
 |---|---:|
 | `/api/order-book` | 120/minute per client |
-| `/api/quote` | 30/minute per client |
+| `/api/quote` | 120/minute per client |
 | `/api/audit/snapshots` | 30/minute per client |
 | `/hubs/order-book` | 30 connection requests/minute per client |
 

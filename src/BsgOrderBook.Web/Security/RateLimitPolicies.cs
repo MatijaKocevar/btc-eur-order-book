@@ -20,7 +20,7 @@ public static class RateLimitPolicies
         CreatePartition(context, permitLimit: 120);
 
     public static RateLimitPartition<string> QuotePartition(HttpContext context) =>
-        CreatePartition(context, permitLimit: 30);
+        CreatePartition(context, permitLimit: 120);
 
     public static RateLimitPartition<string> AuditPartition(HttpContext context) =>
         CreatePartition(context, permitLimit: 30);
