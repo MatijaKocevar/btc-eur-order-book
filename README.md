@@ -1,6 +1,6 @@
 # BTC/EUR Order Book Dashboard
 
-A live BTC/EUR market depth dashboard. The .NET 10 backend polls Bitstamp's public order book, writes every snapshot to PostgreSQL before it can be displayed, pushes updates over SignalR, and calculates buy quotes by walking the ask side. The React 19 + TypeScript client renders the depth chart, a live quote panel, and the recent audit entries. Everything runs with Docker Compose.
+A live BTC/EUR market depth dashboard. The .NET 10 backend streams Bitstamp's public order book over WebSocket, writes every displayed snapshot to PostgreSQL before it can be displayed, pushes updates over SignalR, and calculates buy quotes by walking the ask side. The React 19 + TypeScript client renders the depth chart, a live quote panel, and the recent audit entries. Everything runs with Docker Compose.
 
 ![BTC/EUR market depth dashboard](docs/screenshot.png)
 
@@ -79,10 +79,10 @@ dotnet run --project src/BsgOrderBook.Web
 ## How it works
 
 ```text
-BitstampPollingService -> Parser -> Audit insert -> Cache -> SignalR -> React
+BitstampWebSocketService -> Parser -> Audit insert -> Cache -> SignalR -> React
 ```
 
-- `BitstampPollingService` — owns the timer and the per-iteration error boundary.
+- `BitstampWebSocketService` — maintains the WebSocket subscription, reconnects, and publishes at most one audited snapshot per second.
 - `BitstampOrderBookParser` — parses prices and amounts as `decimal` with invariant culture and sorts bids descending and asks ascending.
 - `OrderBookIngestionService` — parses, audits, swaps the cache, and publishes, in that order.
 - `SnapshotAuditStore` — append-only PostgreSQL inserts through EF Core 10.
@@ -206,9 +206,9 @@ At a three-second interval the table grows by roughly 28,800 rows per day. The r
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Bitstamp:BaseUrl` | `https://www.bitstamp.net` | Exchange base URL |
+| `Bitstamp:WebSocketUrl` | `wss://ws.bitstamp.net` | Exchange WebSocket endpoint |
 | `Bitstamp:Pair` | `btceur` | Market pair |
-| `Bitstamp:PollIntervalSeconds` | `3` | Poll interval |
+| `Bitstamp:PublishIntervalSeconds` | `1` | Snapshot publish/audit interval |
 | `ConnectionStrings:Audit` | local PostgreSQL connection | Audit database |
 | `POSTGRES_DB` | `bsg` | Compose database name |
 | `POSTGRES_USER` | `bsg` | Compose database user |
@@ -218,10 +218,10 @@ At a three-second interval the table grows by roughly 28,800 rows per day. The r
 The values live in `appsettings.json` and `.env.example`. Standard .NET configuration overrides work without code changes, for example:
 
 ```bash
-Bitstamp__PollIntervalSeconds=5 dotnet run --project src/BsgOrderBook.Web --urls http://localhost:5000
+Bitstamp__PublishIntervalSeconds=1 dotnet run --project src/BsgOrderBook.Web --urls http://localhost:5000
 ```
 
-Compose passes `Bitstamp__PollIntervalSeconds` explicitly and builds the audit connection string from the `POSTGRES_*` values.
+Compose passes `Bitstamp__PublishIntervalSeconds` explicitly and builds the audit connection string from the `POSTGRES_*` values.
 
 ## Tests
 
@@ -249,7 +249,7 @@ Coverage includes the Bitstamp parser (sorting, decimal parsing, malformed level
 
 - **PostgreSQL instead of SQLite or SQL Server.** Production-like durability, no licensing cost, and a small Docker image. EF Core keeps the store provider-agnostic; moving to SQL Server means a provider package, `UseSqlServer`, a connection string, and a new migration set.
 - **Audit before cache and broadcast.** A displayed snapshot is guaranteed to be recorded. A database outage pauses live updates rather than producing an unaudited view.
-- **Poll REST instead of a websocket feed.** The public Bitstamp endpoint is keyless and easy to inspect with `curl`; a three-second interval is responsive for a depth chart and avoids reconnect and heartbeat complexity.
+- **WebSocket stream instead of REST polling.** Bitstamp pushes full order book snapshots over `wss://ws.bitstamp.net`. The feed is coalesced to one displayed/audited snapshot per second so the browser and PostgreSQL stay manageable.
 - **SignalR instead of custom websockets.** It is part of ASP.NET Core and gives the client automatic reconnect handling.
 - **Minimal APIs instead of controllers.** Three read-only endpoints do not need MVC conventions. Business logic lives in services.
 - **`decimal` everywhere for money and BTC.** No `double` or `float` in the domain or the quote calculator.

@@ -26,7 +26,7 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Audit: Host=db;Port=5432;Database=${POSTGRES_DB:-bsg};Username=${POSTGRES_USER:-bsg};Password=${POSTGRES_PASSWORD}
-      Bitstamp__PollIntervalSeconds: 3
+      Bitstamp__PublishIntervalSeconds: 1
     ports:
       - "8080:8080"
 

@@ -10,13 +10,13 @@ Short records of the choices that shape the project.
 
 **Consequence:** The store is provider-agnostic. Moving to SQL Server later means changing the provider package, the `UseNpgsql` call, the connection string, and generating a new migration set. The entity and store interfaces do not change.
 
-## ADR 002 — Poll Bitstamp over REST instead of websockets
+## ADR 002 — Stream Bitstamp over WebSocket
 
-**Decision:** Poll the public `btceur` order book every 3 seconds.
+**Decision:** Subscribe to Bitstamp's `order_book_btceur` WebSocket channel and publish/audit at most one snapshot per second.
 
-**Why:** The public endpoint is keyless and easy to debug. A 3-second interval is responsive enough for a depth chart, stays inside the public rate limits, and keeps the audit volume manageable. A websocket feed would add reconnect, heartbeat, and sequencing logic without changing the result for this use case.
+**Why:** The brief asks for real-time updates. Bitstamp pushes full order book snapshots over `wss://ws.bitstamp.net`, so the backend can react immediately instead of polling. Publishing every WebSocket message would write several audit rows per second and overwhelm the database for little visual benefit, so the newest snapshot is coalesced to a one-second display/audit cadence.
 
-**Consequence:** The UI shows data up to 3 seconds old. The interval is configurable with `Bitstamp__PollIntervalSeconds`.
+**Consequence:** The market feed is real-time; the browser and audit log update once per second. The cadence is configurable with `Bitstamp__PublishIntervalSeconds`. Reconnect and resubscribe logic lives in `BitstampWebSocketService`.
 
 ## ADR 003 — Audit before cache and broadcast
 
@@ -24,7 +24,7 @@ Short records of the choices that shape the project.
 
 **Why:** The audit requirement is only meaningful if a displayed snapshot is guaranteed to be recorded. If the insert fails, the snapshot is skipped and the previous one remains live.
 
-**Consequence:** A database outage pauses live updates. The poller logs the failure and retries on the next tick. The invariant is: if a browser received it, it is in the audit table.
+**Consequence:** A database outage pauses live updates. The service logs the failure and retries on the next publish tick. The invariant is: if a browser received it, it is in the audit table.
 
 ## ADR 004 — SignalR instead of a custom websocket protocol
 

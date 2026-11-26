@@ -40,7 +40,7 @@ These rules are part of the deliverable. The reviewer should be able to read the
 | Async method | PascalCase + `Async` | `IngestAsync` |
 | Private instance field | `_camelCase` | `_current` |
 | Private static field | `s_camelCase` | `s_defaultOptions` |
-| Constant | PascalCase | `DefaultPollIntervalSeconds` |
+| Constant | PascalCase | `DefaultPublishIntervalSeconds` |
 | Parameter / local | camelCase | `requestedBtc` |
 | Type parameter | `T` / `TResult` | `TResult` |
 | Boolean | `Is` / `Has` / `Can` | `IsFullyFilled` |

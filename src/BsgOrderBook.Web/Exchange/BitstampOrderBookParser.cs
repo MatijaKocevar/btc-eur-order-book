@@ -20,6 +20,14 @@ public static class BitstampOrderBookParser
             throw new FormatException($"Bitstamp payload could not be deserialized. Payload: {payloadPrefix}");
         }
 
+        return Parse(response, acquiredAtUtc, payloadPrefix);
+    }
+
+    public static OrderBookSnapshot Parse(
+        BitstampOrderBookResponse response,
+        DateTimeOffset acquiredAtUtc,
+        string payloadPrefix)
+    {
         if (response.Bids is null)
         {
             throw new FormatException($"Bitstamp payload is missing bids. Payload: {payloadPrefix}");
