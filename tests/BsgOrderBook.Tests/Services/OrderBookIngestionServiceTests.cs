@@ -25,7 +25,8 @@ public sealed class OrderBookIngestionServiceTests
     {
         var auditStore = new FakeSnapshotAuditStore();
         var cache = new OrderBookCache();
-        var ingestion = new OrderBookIngestionService(auditStore, cache);
+        var publisher = new FakeOrderBookUpdatePublisher();
+        var ingestion = new OrderBookIngestionService(auditStore, cache, publisher);
 
         var snapshot = await ingestion.IngestAsync(ValidPayload, AcquiredAtUtc, CancellationToken.None);
 
@@ -45,7 +46,8 @@ public sealed class OrderBookIngestionServiceTests
             ExceptionToThrow = new InvalidOperationException("audit failed"),
         };
         var cache = new OrderBookCache();
-        var ingestion = new OrderBookIngestionService(auditStore, cache);
+        var publisher = new FakeOrderBookUpdatePublisher();
+        var ingestion = new OrderBookIngestionService(auditStore, cache, publisher);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ingestion.IngestAsync(ValidPayload, AcquiredAtUtc, CancellationToken.None));
@@ -54,11 +56,45 @@ public sealed class OrderBookIngestionServiceTests
     }
 
     [Fact]
+    public async Task IngestAsync_AuditFailure_DoesNotPublish()
+    {
+        var auditStore = new FakeSnapshotAuditStore
+        {
+            ExceptionToThrow = new InvalidOperationException("audit failed"),
+        };
+        var cache = new OrderBookCache();
+        var publisher = new FakeOrderBookUpdatePublisher();
+        var ingestion = new OrderBookIngestionService(auditStore, cache, publisher);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ingestion.IngestAsync(ValidPayload, AcquiredAtUtc, CancellationToken.None));
+
+        Assert.Empty(publisher.PublishedSnapshots);
+    }
+
+    [Fact]
+    public async Task IngestAsync_ValidPayload_PublishesAuditedSnapshot()
+    {
+        var auditStore = new FakeSnapshotAuditStore();
+        var cache = new OrderBookCache();
+        var publisher = new FakeOrderBookUpdatePublisher();
+        var ingestion = new OrderBookIngestionService(auditStore, cache, publisher);
+
+        var snapshot = await ingestion.IngestAsync(ValidPayload, AcquiredAtUtc, CancellationToken.None);
+
+        var audited = Assert.Single(auditStore.RecordedSnapshots);
+        var published = Assert.Single(publisher.PublishedSnapshots);
+        Assert.Same(audited.Snapshot, published);
+        Assert.Same(snapshot, published);
+    }
+
+    [Fact]
     public async Task IngestAsync_ParseFailure_DoesNotCallAuditStore()
     {
         var auditStore = new FakeSnapshotAuditStore();
         var cache = new OrderBookCache();
-        var ingestion = new OrderBookIngestionService(auditStore, cache);
+        var publisher = new FakeOrderBookUpdatePublisher();
+        var ingestion = new OrderBookIngestionService(auditStore, cache, publisher);
 
         await Assert.ThrowsAsync<FormatException>(() =>
             ingestion.IngestAsync("{}", AcquiredAtUtc, CancellationToken.None));
@@ -91,5 +127,16 @@ public sealed class OrderBookIngestionServiceTests
             int limit,
             CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<SnapshotSummary>>([]);
+    }
+
+    private sealed class FakeOrderBookUpdatePublisher : IOrderBookUpdatePublisher
+    {
+        public List<OrderBookSnapshot> PublishedSnapshots { get; } = [];
+
+        public Task PublishAsync(OrderBookSnapshot snapshot, CancellationToken cancellationToken)
+        {
+            PublishedSnapshots.Add(snapshot);
+            return Task.CompletedTask;
+        }
     }
 }
