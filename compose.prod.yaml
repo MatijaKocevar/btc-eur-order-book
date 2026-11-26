@@ -1,0 +1,9 @@
+services:
+  db:
+    ports: !override []
+
+  app:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8081}:8080"

@@ -27,7 +27,7 @@ cp .env.production.example .env
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 ```
 
-The production override:
+Set `APP_PORT` (default `8081`), `POSTGRES_DB`, `POSTGRES_USER` and a real `POSTGRES_PASSWORD` in `.env` first. The production override:
 
 - binds the app to `127.0.0.1:${APP_PORT}` only,
 - removes the published Postgres port,
