@@ -1,3 +1,4 @@
+using BsgOrderBook.Web.Api;
 using BsgOrderBook.Web.Data;
 using BsgOrderBook.Web.Exchange;
 using BsgOrderBook.Web.Services;
@@ -37,6 +38,6 @@ using (var db = await app.Services
     await db.Database.MigrateAsync();
 }
 
-app.MapGet("/", () => "Hello World!");
+app.MapOrderBookEndpoints();
 
 app.Run();

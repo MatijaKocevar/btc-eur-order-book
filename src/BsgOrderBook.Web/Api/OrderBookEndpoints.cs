@@ -1,0 +1,25 @@
+using BsgOrderBook.Web.Services;
+
+namespace BsgOrderBook.Web.Api;
+
+public static class OrderBookEndpoints
+{
+    public static IEndpointRouteBuilder MapOrderBookEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/order-book", (OrderBookCache cache) =>
+        {
+            var snapshot = cache.Current;
+
+            if (snapshot is null)
+            {
+                return Results.Problem(
+                    statusCode: StatusCodes.Status503ServiceUnavailable,
+                    title: "Order book not ready");
+            }
+
+            return Results.Ok(OrderBookResponseMapper.FromSnapshot(snapshot));
+        });
+
+        return app;
+    }
+}
