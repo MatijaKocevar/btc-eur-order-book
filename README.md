@@ -107,15 +107,17 @@ Average €3,090/BTC, worst level €3,300. If the book cannot fill the requeste
 
 ## API
 
-All routes are read-only. In Docker the base URL is `http://localhost:8080`; during local development it is `http://localhost:5000`.
+All market-data routes are read-only; the settings route changes the global publish cadence. In Docker the base URL is `http://localhost:8080`; during local development it is `http://localhost:5000`.
 
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/api/order-book` | Latest audited snapshot |
 | GET | `/api/quote?amount=10` | Buy quote for a BTC amount |
 | GET | `/api/audit/snapshots?limit=20` | Recent audit summaries |
+| GET | `/api/settings` | Current publish interval |
+| PUT | `/api/settings` | Set publish interval to 1, 3, or 10 seconds |
 
-`GET /api/order-book` returns `503` until the first audited snapshot exists. `GET /api/quote` returns `400` for a missing, non-positive, or oversized amount and `503` when no book is available. The audit list is newest first and clamps `limit` to 1–100.
+`GET /api/order-book` returns `503` until the first audited snapshot exists. `GET /api/quote` returns `400` for a missing, non-positive, or oversized amount and `503` when no book is available. The audit list is newest first and clamps `limit` to 1–100. The settings endpoint only accepts 1, 3, or 10 seconds and applies globally without a restart.
 
 The responses below are abridged: the order book has many levels, the quote returns one fill per consumed level, and decimals are rounded for readability.
 
@@ -208,7 +210,7 @@ At a three-second interval the table grows by roughly 28,800 rows per day. The r
 |---|---|---|
 | `Bitstamp:WebSocketUrl` | `wss://ws.bitstamp.net` | Exchange WebSocket endpoint |
 | `Bitstamp:Pair` | `btceur` | Market pair |
-| `Bitstamp:PublishIntervalSeconds` | `1` | Snapshot publish/audit interval |
+| `Bitstamp:PublishIntervalSeconds` | `1` | Initial snapshot publish/audit interval; changeable in the UI at runtime |
 | `ConnectionStrings:Audit` | local PostgreSQL connection | Audit database |
 | `POSTGRES_DB` | `bsg` | Compose database name |
 | `POSTGRES_USER` | `bsg` | Compose database user |

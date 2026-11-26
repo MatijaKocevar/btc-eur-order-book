@@ -52,9 +52,8 @@ export function DepthChart({ snapshot }: DepthChartProps) {
     snapshot.bestBid !== null && snapshot.bestAsk !== null
       ? (snapshot.bestBid + snapshot.bestAsk) / 2
       : (minPrice + maxPrice) / 2
-  const halfRange = Math.max(500, Math.round((midPrice * 0.01) / 500) * 500)
-  const xMin = Math.floor((midPrice - halfRange) / 500) * 500
-  const xMax = xMin + halfRange * 2
+  const xMin = minPrice
+  const xMax = maxPrice > minPrice ? maxPrice : minPrice + 1
   const yStep = Math.max(1, Math.ceil(maxBtc / 6))
   const yMax = Math.max(yStep, Math.ceil(maxBtc / yStep) * yStep)
 

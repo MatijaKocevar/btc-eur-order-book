@@ -57,6 +57,7 @@ builder.Services.AddDbContextFactory<AuditDbContext>(options =>
 builder.Services.AddSingleton<ISnapshotAuditStore, SnapshotAuditStore>();
 
 builder.Services.AddSingleton<OrderBookCache>();
+builder.Services.AddSingleton<OrderBookPublishSettings>();
 builder.Services.AddSingleton<OrderBookIngestionService>();
 
 builder.Services
@@ -103,6 +104,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 app.MapOrderBookEndpoints();
 app.MapQuoteEndpoints();
 app.MapAuditEndpoints();
+app.MapSettingsEndpoints();
 app.MapHub<OrderBookHub>("/hubs/order-book")
     .RequireRateLimiting(RateLimitPolicies.Hub);
 
