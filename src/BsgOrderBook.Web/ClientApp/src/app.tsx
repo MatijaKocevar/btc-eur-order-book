@@ -1,3 +1,4 @@
+import { AuditTable } from './components/audit-table'
 import { DepthChart } from './components/depth-chart'
 import { QuotePanel } from './components/quote-panel'
 import { StatusPill } from './components/status-pill'
@@ -27,6 +28,8 @@ export function App() {
 
         <QuotePanel snapshotAcquiredAtUtc={snapshot?.acquiredAtUtc ?? null} />
       </div>
+
+      <AuditTable />
     </main>
   )
 }
