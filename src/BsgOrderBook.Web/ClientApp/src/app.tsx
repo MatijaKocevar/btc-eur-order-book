@@ -1,7 +1,7 @@
 import { AuditTable } from './components/audit-table'
 import { DepthChart } from './components/depth-chart'
+import { FeedStatus } from './components/feed-status'
 import { QuotePanel } from './components/quote-panel'
-import { StatusPill } from './components/status-pill'
 import { useOrderBookFeed } from './hooks/use-order-book-feed'
 
 export function App() {
@@ -14,7 +14,11 @@ export function App() {
           <p className="text-xs uppercase tracking-[0.3em] text-sky-400">Bitstamp · BTC/EUR</p>
           <h1 className="mt-2 text-3xl font-semibold">Market depth</h1>
         </div>
-        <StatusPill status={status} lastUpdatedAt={lastUpdatedAt} />
+        <FeedStatus
+          status={status}
+          lastUpdatedAt={lastUpdatedAt}
+          snapshotAcquiredAtUtc={snapshot?.acquiredAtUtc ?? null}
+        />
       </header>
 
       <div className="mx-auto mt-8 grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">

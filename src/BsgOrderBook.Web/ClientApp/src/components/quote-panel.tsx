@@ -56,7 +56,7 @@ export function QuotePanel({ snapshotAcquiredAtUtc }: QuotePanelProps) {
       <div aria-live="polite" className="mt-5 min-h-24">
         <p className="min-h-5 text-sm text-slate-400">{isLoading ? 'Pricing...' : null}</p>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-amber-400">
             {error}
           </p>
         )}

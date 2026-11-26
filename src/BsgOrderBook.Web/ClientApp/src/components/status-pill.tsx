@@ -3,6 +3,7 @@ import type { FeedStatus } from '../hooks/use-order-book-feed'
 type StatusPillProps = {
   status: FeedStatus
   lastUpdatedAt: Date | null
+  isStale: boolean
 }
 
 const labels: Record<FeedStatus, string> = {
@@ -21,13 +22,16 @@ const statusClasses: Record<FeedStatus, string> = {
   error: 'text-red-400',
 }
 
-export function StatusPill({ status, lastUpdatedAt }: StatusPillProps) {
+export function StatusPill({ status, lastUpdatedAt, isStale }: StatusPillProps) {
   const time = lastUpdatedAt ? lastUpdatedAt.toLocaleTimeString() : null
+  const isStaleLive = status === 'live' && isStale
+  const label = isStaleLive ? 'Stale' : labels[status]
+  const tone = isStaleLive ? 'text-amber-400' : statusClasses[status]
 
   return (
-    <span className={`inline-flex items-center gap-2 text-sm font-medium ${statusClasses[status]}`}>
+    <span className={`inline-flex items-center gap-2 text-sm font-medium tabular-nums ${tone}`}>
       <span className="h-2 w-2 rounded-full bg-current" />
-      {labels[status]}
+      {label}
       {time ? ` · ${time}` : null}
     </span>
   )
