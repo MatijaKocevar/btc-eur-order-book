@@ -8,7 +8,8 @@
 │  React + TypeScript app (Vite build)                                │
 │  app.tsx ── layout and wiring                                       │
 │  components/DepthChart, QuotePanel, AuditTable, StatusPill          │
-│  hooks/useOrderBookFeed, useQuote, useAuditLog                      │
+│  components/FeedStatus, QuoteSummary                                │
+│  hooks/useOrderBookFeed, useQuote, useAuditLog, useNow              │
 │  api/ typed fetch wrappers                                          │
 └───────────────┬───────────────────────────────┬─────────────────────┘
                 │ HTTP                          │ WebSocket (SignalR)
@@ -243,8 +244,10 @@ Vite project at `src/BsgOrderBook.Web/ClientApp`, built into `../wwwroot` with `
 
 Development runs two processes:
 
-- `dotnet run --project src/BsgOrderBook.Web` on `http://localhost:5000`
-- `npm run dev` on `http://localhost:5173`, with Vite proxying `/api` and `/hubs` (WebSocket enabled) to the backend
+- `dotnet run --project src/BsgOrderBook.Web --urls http://localhost:5000` on `http://localhost:5000`
+- `npm run dev` on `http://localhost:5173`, with Vite proxying `/api` and `/hubs` (WebSocket enabled) to the backend on port 5000
+
+The explicit `--urls` matters: the launch profile alone binds 5133, while the Vite proxy targets 5000.
 
 Production runs one:
 
@@ -259,14 +262,18 @@ Components and responsibilities:
 | `hooks/use-order-book-feed.ts` | Initial fetch, SignalR connection, reconnect, status, last update time |
 | `hooks/use-quote.ts` | Debounced quote request, abort of stale requests, loading/error state |
 | `hooks/use-audit-log.ts` | Fetch and refresh recent snapshot summaries |
+| `hooks/use-now.ts` | Ticking clock for update age and stale detection |
 | `components/depth-chart.tsx` | Chart.js depth chart from the current snapshot |
-| `components/quote-panel.tsx` | BTC input, presets, total/average/worst/fill warning |
+| `components/quote-panel.tsx` | BTC input, presets, quote states |
+| `components/quote-summary.tsx` | Total, average, worst price, and partial-fill warning |
 | `components/audit-table.tsx` | Recent snapshot table |
 | `components/status-pill.tsx` | Live / reconnecting / stale / offline indicator |
 | `components/feed-status.tsx` | Stale clock and feed warning |
 | `lib/depth-series.ts` | Pure cumulative bid/ask series builder, unit tested |
 | `lib/format.ts` | EUR/BTC/time formatting, unit tested |
-| `lib/order-book-types.ts` | TypeScript types mirroring the API contracts |
+| `lib/time.ts` | Fifteen-second stale threshold, unit tested |
+| `lib/parse-btc-amount.ts` | BTC input parsing and validation, unit tested |
+| `lib/*-types.ts` | TypeScript types mirroring the API contracts |
 | `api/` | Typed `fetch` wrappers, no state |
 
 Styling is **Tailwind CSS 4** via `@tailwindcss/vite`. Utility classes live in TSX. The only CSS file is `index.css` with `@import "tailwindcss";`. Source files are kebab-case; exported components stay PascalCase. ESLint and Prettier run with zero warnings.
@@ -294,10 +301,10 @@ dotnet run --project src/BsgOrderBook.Web
 | Quote calculator | Single level, spanning levels (Figure 2), exact fill, partial fill, empty book, invalid amount |
 | Audit store | Insert then read back, ordering, summary fields |
 | Cache | Empty initially, latest snapshot wins, concurrent reads are safe |
-| API | Optional `WebApplicationFactory` smoke test for quote validation and `503` |
+| Ingestion | Parse, audit, cache, and publish ordering; audit failure skips publish |
+| Security | Rate-limit rejection and response security headers through `WebApplicationFactory` |
 | Depth series | Cumulative bid/ask points, level limit, empty book |
-| Formatting | EUR rounding, BTC precision, stale-time threshold |
-| UI | Optional React Testing Library smoke test for the quote panel |
+| Formatting | EUR rounding, BTC precision, stale-time threshold, BTC input parsing |
 
 The frontend also gets a manual smoke test: chart renders, updates, quote follows the input, audit table refreshes.
 

@@ -7,8 +7,10 @@ Local development:
 ```bash
 cp .env.example .env
 docker compose up -d db
-dotnet run --project src/BsgOrderBook.Web
+dotnet run --project src/BsgOrderBook.Web --urls http://localhost:5000
 ```
+
+The explicit `--urls` matches the Vite proxy target; the default launch profile binds 5133.
 
 Full stack:
 
