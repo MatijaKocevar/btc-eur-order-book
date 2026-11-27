@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchAuditSnapshots } from '../api/audit-api'
-import type { AuditSnapshotSummary } from '../lib/audit-types'
+import { fetchAuditSnapshots } from './audit-api'
+import type { AuditSnapshotSummary } from './audit-types'
 
 export function useAuditLog(limit = 20, intervalMs = 15_000) {
   const [snapshots, setSnapshots] = useState<AuditSnapshotSummary[]>([])

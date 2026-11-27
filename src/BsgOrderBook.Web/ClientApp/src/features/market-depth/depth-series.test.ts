@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDepthSeries } from './depth-series'
-import type { OrderBookLevel, OrderBookSnapshot } from './order-book-types'
+import type { OrderBookLevel, OrderBookSnapshot } from '../../shared/types/order-book'
 
 const bids: OrderBookLevel[] = [
   { price: 100, amount: 1 },

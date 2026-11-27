@@ -53,11 +53,12 @@ Files are PascalCase in C#, unlike the kebab-case React files.
 
 - Vite + React + TypeScript. No router, no state library, no component library.
 - Tailwind CSS 4 through `@tailwindcss/vite`. Utilities live in TSX; no hand-written CSS.
-- **Every source file is kebab-case:** `depth-chart.tsx`, `quote-panel.tsx`, `use-order-book-feed.ts`, `order-book-types.ts`.
+- **Every source file is kebab-case:** `depth-chart.tsx`, `quote-panel.tsx`, `use-order-book-feed.ts`, `order-book.ts`.
 - Exported React components and hooks stay PascalCase/camelCase: `DepthChart`, `useOrderBookFeed`.
 - One component or hook per file. Named exports. Props types named `<Component>Props`.
-- Components render; hooks fetch and own state; `lib/` is pure functions. No fetching inside presentational components.
-- `app.tsx` owns the latest snapshot and wires hooks to components. No other shared mutable state.
+- Code is sliced by page section under `src/features/<section>/`. Tests sit next to the source they cover. Shared code lives under `src/shared/`; features do not import each other.
+- Components render; hooks fetch and own state; `shared/lib/` is pure functions and the typed fetch wrapper. No fetching inside presentational components.
+- `app/app.tsx` owns the latest snapshot and wires features together. No other shared mutable state.
 - No `any`. Use `unknown` plus a small type guard when a response crosses the API boundary.
 - Every `useEffect` that subscribes or fetches returns a cleanup function.
 - Every fetch has an `AbortController` or an explicit reason not to.
@@ -65,7 +66,7 @@ Files are PascalCase in C#, unlike the kebab-case React files.
 - Use stable keys in lists (`snapshot.id`, not array index).
 - Functions under ~40 lines; components under ~120 lines. Extract `QuoteSummary`, `FeedStatus`, `StatusPill`.
 - No `useMemo`/`useCallback` by default. Add them only when a measured render problem exists.
-- Formatting lives in `lib/format.ts`; depth series math lives in `lib/depth-series.ts`. Both are unit tested with Vitest.
+- Formatting lives in `shared/lib/format.ts`; depth series math lives in `features/market-depth/depth-series.ts`. Both are unit tested with Vitest.
 - Imports ordered: React, libraries, local modules, `index.css`. No path aliases unless the Vite config defines them.
 - **ESLint and Prettier are mandatory.** `npm run lint` must exit 0 with zero warnings (`eslint . --max-warnings 0`). `npm run format:check` must pass.
 - No `eslint-disable` comments. Fix the code or the rule.
@@ -86,7 +87,7 @@ Files are PascalCase in C#, unlike the kebab-case React files.
 - **C#:** `dotnet format` with the root `.editorconfig`. CI/final check runs `dotnet format --verify-no-changes`.
 - **TypeScript/TSX/CSS/JSON:** Prettier. `npm run format:check` must pass.
 - `.editorconfig` owns C# whitespace, file-scoped namespaces, System using order, and final newlines.
-- Prettier owns frontend quotes, semicolons, trailing commas, and line width.
+- Prettier owns frontend quotes, semicolons, trailing commas, indentation (four spaces), and line width.
 - Never mix formatters. Do not hand-format around the tools.
 - Formatting is not a separate feature commit after the first setup; format as you go.
 

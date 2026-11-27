@@ -6,11 +6,10 @@
 ┌─────────────────────────────────────────────────────────────────────┐
 │ Browser                                                             │
 │  React + TypeScript app (Vite build)                                │
-│  app.tsx ── layout and wiring                                       │
-│  components/DepthChart, QuotePanel, AuditTable, StatusPill          │
-│  components/FeedStatus, QuoteSummary                                │
-│  hooks/useOrderBookFeed, useQuote, useAuditLog, useNow              │
-│  api/ typed fetch wrappers                                          │
+│  app/app.tsx ── layout and wiring                                   │
+│  features/order-book-feed, market-depth, buy-quote                  │
+│  features/publish-settings, audit-log                               │
+│  shared/hooks, shared/types, shared/lib                             │
 └───────────────┬───────────────────────────────┬─────────────────────┘
                 │ HTTP                          │ WebSocket (SignalR)
                 ▼                               ▼
@@ -259,23 +258,17 @@ Components and responsibilities:
 
 | File | Responsibility |
 |---|---|
-| `app.tsx` | Page layout, owns the latest snapshot, wires hooks to components |
-| `hooks/use-order-book-feed.ts` | Initial fetch, SignalR connection, reconnect, status, last update time |
-| `hooks/use-quote.ts` | Debounced quote request, abort of stale requests, loading/error state |
-| `hooks/use-audit-log.ts` | Fetch and refresh recent snapshot summaries |
-| `hooks/use-now.ts` | Ticking clock for update age and stale detection |
-| `components/depth-chart.tsx` | Chart.js depth chart from the current snapshot |
-| `components/quote-panel.tsx` | BTC input, presets, quote states |
-| `components/quote-summary.tsx` | Total, average, worst price, and partial-fill warning |
-| `components/audit-table.tsx` | Recent snapshot table |
-| `components/status-pill.tsx` | Live / reconnecting / stale / offline indicator |
-| `components/feed-status.tsx` | Stale clock and feed warning |
-| `lib/depth-series.ts` | Pure cumulative bid/ask series builder, unit tested |
-| `lib/format.ts` | EUR/BTC/time formatting, unit tested |
-| `lib/time.ts` | Fifteen-second stale threshold, unit tested |
-| `lib/parse-btc-amount.ts` | BTC input parsing and validation, unit tested |
-| `lib/*-types.ts` | TypeScript types mirroring the API contracts |
-| `api/` | Typed `fetch` wrappers, no state |
+| `app/app.tsx` | Page layout, owns the latest snapshot, wires features together |
+| `features/order-book-feed/` | SignalR connection, initial fetch, reconnect, feed status, stale clock |
+| `features/market-depth/` | Chart.js depth chart and the pure bid/ask series builder, unit tested |
+| `features/buy-quote/` | BTC input, presets, debounced quote request, quote summary, amount parsing |
+| `features/publish-settings/` | Load and save the publish interval |
+| `features/audit-log/` | Recent snapshot table and polling |
+| `shared/types/` | TypeScript types mirroring API contracts used by more than one feature |
+| `shared/hooks/` | Domain-agnostic hooks such as the ticking clock |
+| `shared/lib/` | Typed `fetch` wrappers, EUR/BTC formatting, stale threshold, all unit tested |
+
+The frontend is sliced by page section. A feature owns its components, hooks, API wrapper, and types, and its tests sit next to the code under test. `shared/` holds only domain-agnostic primitives and types consumed by more than one feature. A feature imports its own files and `shared/`; features do not import each other.
 
 Styling is **Tailwind CSS 4** via `@tailwindcss/vite`. Utility classes live in TSX. The only CSS file is `index.css` with `@import "tailwindcss";`. Source files are kebab-case; exported components stay PascalCase. ESLint and Prettier run with zero warnings.
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useQuote } from '../hooks/use-quote'
-import { parseBtcAmount } from '../lib/parse-btc-amount'
+import { useQuote } from './use-quote'
+import { parseBtcAmount } from './parse-btc-amount'
 import { QuoteSummary } from './quote-summary'
 
 type QuotePanelProps = {

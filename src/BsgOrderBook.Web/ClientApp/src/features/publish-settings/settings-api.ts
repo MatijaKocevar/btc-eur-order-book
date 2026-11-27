@@ -1,4 +1,4 @@
-import { getJson, putJson } from './http'
+import { getJson, putJson } from '../../shared/lib/http'
 
 export type PublishInterval = 1 | 3 | 10
 

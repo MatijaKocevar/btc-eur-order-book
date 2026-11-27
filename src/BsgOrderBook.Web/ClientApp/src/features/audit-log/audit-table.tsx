@@ -1,5 +1,5 @@
-import { useAuditLog } from '../hooks/use-audit-log'
-import { formatEur } from '../lib/format'
+import { useAuditLog } from './use-audit-log'
+import { formatEur } from '../../shared/lib/format'
 
 const acquiredFormatter = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',

@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  fetchPublishSettings,
-  updatePublishInterval,
-  type PublishInterval,
-} from '../api/settings-api'
+import { fetchPublishSettings, updatePublishInterval, type PublishInterval } from './settings-api'
 
 export function usePublishSettings() {
   const [interval, setIntervalValue] = useState<PublishInterval>(1)

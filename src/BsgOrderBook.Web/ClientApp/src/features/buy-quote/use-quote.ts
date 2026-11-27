@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ApiError } from '../api/http'
-import { fetchQuote } from '../api/quote-api'
-import type { Quote } from '../lib/quote-types'
+import { ApiError } from '../../shared/lib/http'
+import { fetchQuote } from './quote-api'
+import type { Quote } from './quote-types'
 
 export type QuoteState = {
   quote: Quote | null

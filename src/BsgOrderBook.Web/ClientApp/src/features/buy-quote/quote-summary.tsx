@@ -1,5 +1,5 @@
-import { formatBtc, formatEur } from '../lib/format'
-import type { Quote } from '../lib/quote-types'
+import { formatBtc, formatEur } from '../../shared/lib/format'
+import type { Quote } from './quote-types'
 
 type QuoteSummaryProps = {
   quote: Quote

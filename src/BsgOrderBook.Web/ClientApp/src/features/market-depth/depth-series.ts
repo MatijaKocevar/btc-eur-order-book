@@ -1,4 +1,4 @@
-import type { OrderBookLevel, OrderBookSnapshot } from './order-book-types'
+import type { OrderBookLevel, OrderBookSnapshot } from '../../shared/types/order-book'
 
 export type DepthPoint = {
   x: number

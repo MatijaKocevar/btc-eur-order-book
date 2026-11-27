@@ -1,14 +1,14 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useEffect, useState } from 'react'
-import { ApiError } from '../api/http'
-import { fetchOrderBook } from '../api/order-book-api'
-import type { OrderBookSnapshot } from '../lib/order-book-types'
+import { ApiError } from '../../shared/lib/http'
+import { fetchOrderBook } from './order-book-api'
+import type { OrderBookSnapshot } from '../../shared/types/order-book'
 
-export type FeedStatus = 'loading' | 'live' | 'reconnecting' | 'offline' | 'error'
+export type FeedConnectionState = 'loading' | 'live' | 'reconnecting' | 'offline' | 'error'
 
 export type OrderBookFeed = {
   snapshot: OrderBookSnapshot | null
-  status: FeedStatus
+  status: FeedConnectionState
   lastUpdatedAt: Date | null
   error: string | null
 }
@@ -25,7 +25,7 @@ function isWaitingForMarketData(caughtError: unknown): boolean {
 
 export function useOrderBookFeed(): OrderBookFeed {
   const [snapshot, setSnapshot] = useState<OrderBookSnapshot | null>(null)
-  const [status, setStatus] = useState<FeedStatus>('loading')
+  const [status, setStatus] = useState<FeedConnectionState>('loading')
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
   const [error, setError] = useState<string | null>(null)
 

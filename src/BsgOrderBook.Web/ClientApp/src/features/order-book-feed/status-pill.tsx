@@ -1,12 +1,12 @@
-import type { FeedStatus } from '../hooks/use-order-book-feed'
+import type { FeedConnectionState } from './use-order-book-feed'
 
 type StatusPillProps = {
-  status: FeedStatus
+  status: FeedConnectionState
   lastUpdatedAt: Date | null
   isStale: boolean
 }
 
-const labels: Record<FeedStatus, string> = {
+const labels: Record<FeedConnectionState, string> = {
   loading: 'Connecting',
   live: 'Live',
   reconnecting: 'Reconnecting',
@@ -14,7 +14,7 @@ const labels: Record<FeedStatus, string> = {
   error: 'Unavailable',
 }
 
-const statusClasses: Record<FeedStatus, string> = {
+const statusClasses: Record<FeedConnectionState, string> = {
   loading: 'text-slate-400',
   live: 'text-emerald-400',
   reconnecting: 'text-amber-400',

@@ -9,9 +9,9 @@ import {
   Tooltip,
 } from 'chart.js'
 import { Line } from 'react-chartjs-2'
-import { buildDepthSeries } from '../lib/depth-series'
-import { formatBtc, formatEur, formatEurCompact } from '../lib/format'
-import type { OrderBookSnapshot } from '../lib/order-book-types'
+import { buildDepthSeries } from './depth-series'
+import { formatBtc, formatEur, formatEurCompact } from '../../shared/lib/format'
+import type { OrderBookSnapshot } from '../../shared/types/order-book'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 

@@ -1,5 +1,5 @@
-import type { PublishInterval } from '../api/settings-api'
-import { usePublishSettings } from '../hooks/use-publish-settings'
+import type { PublishInterval } from './settings-api'
+import { usePublishSettings } from './use-publish-settings'
 
 const options: Array<{ value: PublishInterval; label: string }> = [
   { value: 1, label: 'Realtime (1s)' },

@@ -1,10 +1,10 @@
-import { useNow } from '../hooks/use-now'
-import type { FeedStatus as FeedStatusValue } from '../hooks/use-order-book-feed'
-import { isStale } from '../lib/time'
+import { useNow } from '../../shared/hooks/use-now'
+import type { FeedConnectionState } from './use-order-book-feed'
+import { isStale } from '../../shared/lib/time'
 import { StatusPill } from './status-pill'
 
 type FeedStatusProps = {
-  status: FeedStatusValue
+  status: FeedConnectionState
   lastUpdatedAt: Date | null
   snapshotAcquiredAtUtc: string | null
 }
