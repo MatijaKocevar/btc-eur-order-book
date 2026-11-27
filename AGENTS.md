@@ -52,13 +52,14 @@ Live BTC/EUR market depth dashboard for the Boerse Stuttgart take-home.
 
 ## Frontend rules
 
-- Components render. Hooks own data fetching and state. `lib/` is pure functions.
+- Components render. Hooks own data fetching and state. `shared/lib/` is pure functions and the typed fetch wrapper.
+- Code is sliced by page section under `src/features/<section>/`; shared code lives under `src/shared/`; tests sit next to the code they cover.
 - Every fetch uses `AbortController` or an explicit reason not to.
 - Every `useEffect` that subscribes or fetches returns cleanup.
 - No `any`; use `unknown` plus a small guard at API boundaries.
 - No `dangerouslySetInnerHTML` for exchange-provided values.
 - Stable keys in lists (`snapshot.id`, not index).
-- Format EUR/BTC in `lib/format.ts`; chart math in `lib/depth-series.ts`.
+- Format EUR/BTC in `shared/lib/format.ts`; chart math in `features/market-depth/depth-series.ts`.
 - ESLint runs with `--max-warnings 0`; Prettier `format:check` must pass.
 - No `eslint-disable` comments.
 
