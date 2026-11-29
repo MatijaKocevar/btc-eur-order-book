@@ -2,7 +2,7 @@
 
 ## Project
 
-Live BTC/EUR market depth dashboard for the Boerse Stuttgart take-home.
+Live BTC/EUR market depth dashboard for a take-home project.
 
 - .NET 10 minimal API, WebSocket feed from Bitstamp, PostgreSQL 19, SignalR.
 - React 19 + TypeScript 7 + Vite 8 + Tailwind CSS 4.
