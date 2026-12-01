@@ -492,3 +492,5 @@ wwwroot/
 playwright-report/
 test-results/
 blob-report/
+
+.deploy.env
