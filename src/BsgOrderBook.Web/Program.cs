@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Threading.RateLimiting;
-
 using BsgOrderBook.Web.Api;
 using BsgOrderBook.Web.Data;
 using BsgOrderBook.Web.Exchange;
@@ -14,67 +11,15 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.AddServerHeader = false;
-    options.Limits.MaxRequestBodySize = 64 * 1024;
-    options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
-});
-
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-    options.OnRejected = async (context, cancellationToken) =>
-        await Results
-            .Problem(
-                statusCode: StatusCodes.Status429TooManyRequests,
-                title: "Too many requests")
-            .ExecuteAsync(context.HttpContext);
-
-    options.AddPolicy(RateLimitPolicies.Api, RateLimitPolicies.ApiPartition);
-    options.AddPolicy(RateLimitPolicies.Quote, RateLimitPolicies.QuotePartition);
-    options.AddPolicy(RateLimitPolicies.Audit, RateLimitPolicies.AuditPartition);
-    options.AddPolicy(RateLimitPolicies.Hub, RateLimitPolicies.HubPartition);
-});
-
-builder.Services.AddProblemDetails();
-
-builder.Services.Configure<BitstampOptions>(
-    builder.Configuration.GetSection(BitstampOptions.SectionName));
-
-builder.Services.AddDbContextFactory<AuditDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Audit")));
-
-builder.Services.AddSingleton<ISnapshotAuditStore, SnapshotAuditStore>();
-
-builder.Services.AddSingleton<OrderBookCache>();
-builder.Services.AddSingleton<OrderBookPublishSettings>();
-builder.Services.AddSingleton<OrderBookIngestionService>();
+builder.WebHost.ConfigureSecureHost();
 
 builder.Services
-    .AddSignalR(options =>
-    {
-        options.EnableDetailedErrors = false;
-        options.MaximumReceiveMessageSize = 32 * 1024;
-        options.KeepAliveInterval = TimeSpan.FromSeconds(15);
-        options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
-    })
-    .AddJsonProtocol(options =>
-        options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
-
-builder.Services.AddSingleton<IOrderBookUpdatePublisher, SignalROrderBookPublisher>();
-
-builder.Services.AddHostedService<BitstampWebSocketService>();
-builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+    .AddOrderBookSecurity()
+    .AddProblemDetails()
+    .Configure<BitstampOptions>(builder.Configuration.GetSection(BitstampOptions.SectionName))
+    .AddAuditPersistence(builder.Configuration)
+    .AddOrderBookSignalR()
+    .AddOrderBookServices();
 
 var app = builder.Build();
 
