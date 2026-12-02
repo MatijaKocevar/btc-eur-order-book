@@ -1,9 +1,9 @@
-import { AuditTable } from '../features/audit-log'
-import { DepthChart } from '../features/market-depth'
-import { FeedStatus } from '../features/order-book-feed'
-import { PublishIntervalSelect } from '../features/publish-settings'
-import { QuotePanel } from '../features/buy-quote'
-import { useOrderBookFeed } from '../features/order-book-feed'
+import { AuditTable } from './features/audit-log'
+import { DepthChart } from './features/market-depth'
+import { FeedStatus } from './features/order-book-feed'
+import { PublishIntervalSelect } from './features/publish-settings'
+import { QuotePanel } from './features/buy-quote'
+import { useOrderBookFeed } from './features/order-book-feed'
 
 export function App() {
     const { snapshot, status, lastUpdatedAt, error } = useOrderBookFeed()
