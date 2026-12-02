@@ -1,0 +1,4 @@
+services:
+  app:
+    ports: !override
+      - "${APP_PORT:-8090}:8080"
