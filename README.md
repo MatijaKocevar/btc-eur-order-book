@@ -38,14 +38,16 @@ The audit data lives in the `pgdata` volume and survives `docker compose down`. 
 
 ### Live server
 
-Set `ASPNETCORE_ENVIRONMENT=Production` and a real `POSTGRES_PASSWORD` in `.env`, then apply `compose.prod.yaml` on top of the base file:
+Set `ASPNETCORE_ENVIRONMENT=Production`, a real `POSTGRES_PASSWORD`, and `APP_PORT` in `.env`. The live host composes the base, production, and LAN override files:
 
 ```bash
 cp .env.production.example .env
-docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+docker compose -f compose.yaml -f compose.prod.yaml -f compose.lan.yaml up -d --build
 ```
 
-The production override binds the app to `127.0.0.1:${APP_PORT}` and removes the published PostgreSQL port. An existing Cloudflare Tunnel forwards one hostname to `http://localhost:${APP_PORT}` and terminates TLS; no inbound ports and no Caddy are required. Back up the audit log with `pg_dump`; see [docs/deployment.md](docs/deployment.md) for the operational commands.
+`compose.prod.yaml` removes the published PostgreSQL port and keeps the app in Production mode. `compose.lan.yaml` binds `${APP_PORT}` on all interfaces; the live host sets `APP_PORT=8090`, so the dashboard is reachable on the LAN at `http://<lan-ip>:8090`. An existing Cloudflare Tunnel forwards one hostname to `http://localhost:8090` and terminates TLS, so no port is forwarded from the internet and no Caddy is required. `.env` stays untracked.
+
+From the machine that holds `.deploy.env`, `./deploy.sh` resets the host checkout to `origin/main`, rebuilds the same three compose files, and health-checks `/api/order-book`. See [docs/deployment.md](docs/deployment.md) for the operational commands and backups.
 
 ## Local development
 
@@ -67,6 +69,8 @@ npm run dev
 
 Vite serves <http://localhost:5173> and proxies `/api` and `/hubs` to the backend on port 5000. The explicit `--urls` keeps the backend on the port the proxy targets; the launch profile alone uses 5133.
 
+Or run `./dev.sh` from the repository root; it starts PostgreSQL, Vite, and `dotnet watch` together.
+
 For a production-style local run, build the client once and let ASP.NET Core serve `wwwroot`:
 
 ```bash
@@ -82,7 +86,7 @@ dotnet run --project src/BsgOrderBook.Web
 BitstampWebSocketService -> Parser -> Audit insert -> Cache -> SignalR -> React
 ```
 
-- `BitstampWebSocketService` — maintains the WebSocket subscription, reconnects, and publishes at most one audited snapshot per second.
+- `BitstampWebSocketService` — maintains the WebSocket subscription, reconnects, and publishes at the configured cadence (one snapshot per second by default).
 - `BitstampOrderBookParser` — parses prices and amounts as `decimal` with invariant culture and sorts bids descending and asks ascending.
 - `OrderBookIngestionService` — parses, audits, swaps the cache, and publishes, in that order.
 - `SnapshotAuditStore` — append-only PostgreSQL inserts through EF Core 10.
@@ -107,7 +111,7 @@ Average €3,090/BTC, worst level €3,300. If the book cannot fill the requeste
 
 ## API
 
-All market-data routes are read-only; the settings route changes the global publish cadence. In Docker the base URL is `http://localhost:8080`; during local development it is `http://localhost:5000`.
+All market-data routes are read-only; the settings route changes the global publish cadence. The local Docker stack uses `http://localhost:8080`; the live host uses `http://localhost:8090`. During local development the backend listens on `http://localhost:5000`.
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -215,6 +219,7 @@ At a three-second interval the table grows by roughly 28,800 rows per day. The r
 | `POSTGRES_DB` | `bsg` | Compose database name |
 | `POSTGRES_USER` | `bsg` | Compose database user |
 | `POSTGRES_PASSWORD` | `bsg_dev_password` in `.env.example` | Compose database password |
+| `APP_PORT` | `8090` | Host port published by the production and LAN compose files |
 | `ASPNETCORE_ENVIRONMENT` | `Development` | Hosting environment |
 
 The values live in `appsettings.json` and `.env.example`. Standard .NET configuration overrides work without code changes, for example:
@@ -253,13 +258,13 @@ Coverage includes the Bitstamp parser (sorting, decimal parsing, malformed level
 - **Audit before cache and broadcast.** A displayed snapshot is guaranteed to be recorded. A database outage pauses live updates rather than producing an unaudited view.
 - **WebSocket stream instead of REST polling.** Bitstamp pushes full order book snapshots over `wss://ws.bitstamp.net`. The feed is coalesced to one displayed/audited snapshot per second so the browser and PostgreSQL stay manageable.
 - **SignalR instead of custom websockets.** It is part of ASP.NET Core and gives the client automatic reconnect handling.
-- **Minimal APIs instead of controllers.** Three read-only endpoints do not need MVC conventions. Business logic lives in services.
+- **Minimal APIs instead of controllers.** The small API surface does not need MVC conventions. Business logic lives in services.
 - **`decimal` everywhere for money and BTC.** No `double` or `float` in the domain or the quote calculator.
-- **Tailwind CSS 4 and no hand-written CSS.** Utilities stay next to the markup; the only stylesheet contains `@import "tailwindcss";`.
+- **Tailwind CSS 4 and no hand-written CSS.** Utilities stay next to the markup; the only stylesheet contains `@import 'tailwindcss';`.
 - **One page, no router or state library.** `useState` and small hooks cover the dashboard. There are no deep links or separate pages.
 - **ESLint and Prettier with zero warnings**, kebab-case frontend files, and small components. `dotnet format` enforces the C# style.
 - **Docker Compose for a reproducible run.** The same image shape is used locally and on the live host.
-- **Public, read-only hardening.** The app is unauthenticated because the data is public; fixed-window rate limits and security headers cap abuse and common browser attacks.
+- **Public, read-only market data.** The app is unauthenticated because the data is public; fixed-window rate limits and security headers cap abuse and common browser attacks. The settings route only changes the in-memory publish cadence.
 
 ## Limitations
 

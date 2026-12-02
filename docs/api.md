@@ -1,6 +1,6 @@
 # API
 
-Base URL: `http://localhost:8080` in Docker. With the local development command in the README, the backend listens on `http://localhost:5000`.
+Base URL: `http://localhost:8080` for the local Docker stack and `http://localhost:5000` with the local development command. The live host publishes `http://localhost:8090`; see [deployment](deployment.md).
 
 ## GET /api/order-book
 

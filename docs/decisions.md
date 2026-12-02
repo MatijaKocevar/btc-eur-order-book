@@ -12,9 +12,9 @@ Short records of the choices that shape the project.
 
 ## ADR 002 — Stream Bitstamp over WebSocket
 
-**Decision:** Subscribe to Bitstamp's `order_book_btceur` WebSocket channel and publish/audit at most one snapshot per second.
+**Decision:** Subscribe to Bitstamp's `order_book_btceur` WebSocket channel and publish/audit at a configurable cadence, one snapshot per second by default.
 
-**Why:** The brief asks for real-time updates. Bitstamp pushes full order book snapshots over `wss://ws.bitstamp.net`, so the backend can react immediately instead of polling. Publishing every WebSocket message would write several audit rows per second and overwhelm the database for little visual benefit, so the newest snapshot is coalesced to a one-second display/audit cadence.
+**Why:** The brief asks for real-time updates. Bitstamp pushes full order book snapshots over `wss://ws.bitstamp.net`, so the backend can react immediately instead of polling. Publishing every WebSocket message would write several audit rows per second and overwhelm the database for little visual benefit, so the newest snapshot is coalesced to a configurable display/audit cadence, one second by default.
 
 **Consequence:** The market feed is real-time; the browser and audit log update at the selected cadence (1, 3, or 10 seconds). It can be changed from the UI without a restart. Reconnect and resubscribe logic lives in `BitstampWebSocketService`.
 
@@ -44,7 +44,7 @@ Short records of the choices that shape the project.
 
 ## ADR 006 — Tailwind CSS instead of hand-written CSS
 
-**Decision:** Tailwind CSS 4 through `@tailwindcss/vite`. The only CSS file contains `@import "tailwindcss";`.
+**Decision:** Tailwind CSS 4 through `@tailwindcss/vite`. The only CSS file contains `@import 'tailwindcss';`.
 
 **Why:** Utility classes keep the styling next to the components, avoid a second naming system, and make responsive states explicit. The project does not need a design system or a component library.
 
@@ -70,22 +70,30 @@ Short records of the choices that shape the project.
 
 **Decision:** Use ASP.NET Core Minimal APIs with one endpoint mapping class per feature.
 
-**Why:** The API has three read-only endpoints. Controllers would add controller classes, action result types, and MVC conventions without adding capability. Minimal APIs keep the route, validation, and response mapping in one short file and bind DI services and query parameters directly.
+**Why:** The API surface is small: four route groups, and only the settings route mutates in-memory state. Controllers would add controller classes, action result types, and MVC conventions without adding capability. Minimal APIs keep the route, validation, and response mapping in one short file and bind DI services and query parameters directly.
 
 **Consequence:** Endpoint handlers contain validation and response mapping only. Business logic lives in services. If the API grows into a large surface with filters, API conventions, or `[Authorize]` policies, controllers become a reasonable alternative without changing the services.
 
-## ADR 010 — Public read-only app without authentication
+## ADR 010 — Public app without authentication
 
 **Decision:** Do not add login. Protect the public surface with rate limiting, security headers, and Cloudflare.
 
-**Why:** The content is public market data. There are no accounts, personal data, orders, or writes from visitors. Authentication would restrict viewers but would not fix application vulnerabilities.
+**Why:** The content is public market data. There are no accounts, personal data, or orders. The only mutation is the global publish interval, which holds no user data and is rate-limited. Authentication would restrict viewers but would not fix application vulnerabilities.
 
 **Consequence:** The API and hub are public. Rate limits cap abuse; the database remains private. If the demo must be private, put Cloudflare Access in front of the hostname.
 
 ## ADR 011 — Cloudflare Tunnel instead of open inbound ports
 
-**Decision:** Deploy through the existing Cloudflare Tunnel. Bind the app to `127.0.0.1` and publish no host ports except the local app port.
+**Decision:** Deploy through the existing Cloudflare Tunnel. Keep the database on the internal Compose network and publish only the app port (8090 on the live LAN).
 
-**Why:** Cloudflared makes outbound connections, so the host needs no inbound web ports. Cloudflare terminates TLS and absorbs edge traffic. This keeps the origin hidden and reduces the attack surface.
+**Why:** Cloudflared makes outbound connections, so the host needs no inbound internet ports. Cloudflare terminates TLS and absorbs edge traffic. This keeps the origin hidden and reduces the attack surface.
 
-**Consequence:** Cloudflare is on the critical path. The tunnel hostname must be configured in the dashboard. Local development still uses Compose directly.
+**Consequence:** Cloudflare is on the critical path. The tunnel hostname must be configured in the dashboard. The LAN port is not forwarded from the router; it exists for local devices only. Local development still uses Compose directly.
+
+## ADR 012 — Runtime-selectable publish cadence
+
+**Decision:** Expose a global `GET/PUT /api/settings` with allowed intervals of `1`, `3`, and `10` seconds. The value lives in `OrderBookPublishSettings`, a singleton initialized from `Bitstamp:PublishIntervalSeconds`.
+
+**Why:** The demo should trade database growth against update smoothness without a redeploy. The feed is global, so one interval is enough; a per-client cadence would multiply audit rows and SignalR traffic for the same market data.
+
+**Consequence:** The value resets to configuration on restart and is not shared across replicas. The audit guarantee is unaffected: every published snapshot is still inserted before it is cached or broadcast.

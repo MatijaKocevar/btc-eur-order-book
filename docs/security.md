@@ -2,7 +2,7 @@
 
 ## Threat model
 
-The application is public, read-only, and unauthenticated.
+The application is public and unauthenticated. Market data and the audit log are read-only; the only mutation is the in-memory publish cadence.
 
 It exposes:
 
@@ -14,9 +14,9 @@ It exposes:
 It does not expose:
 
 - user accounts or personal data,
-- order placement or any write operation,
+- order placement or writes to market data or the audit log,
 - the raw audit payloads,
-- the database port.
+- the database port in production (local development publishes 5432).
 
 The realistic risks are request spam, scraping, and denial of service, not data theft.
 
@@ -45,12 +45,12 @@ Cloudflare can add a stricter edge rule for `/api/quote` and `/hubs/*` without c
 
 ## Why no authentication
 
-The content is public market data. There are no users, secrets, or writes to protect. Auth would only restrict who can view the page; it would not fix application vulnerabilities. If the demo must be private, put Cloudflare Access in front of the hostname.
+The content is public market data. There are no users or secrets, and the only mutation is the publish interval. Auth would only restrict who can view the page; it would not fix application vulnerabilities. If the demo must be private, put Cloudflare Access in front of the hostname.
 
 ## Operational rules
 
-- Keep the app bound to `127.0.0.1`.
-- Keep Postgres on the internal Docker network.
-- Do not commit `.env` or database dumps.
+- Bind the app to `127.0.0.1` unless LAN access is intentional. The live host binds `${APP_PORT}` (8090) on the LAN behind Cloudflare Tunnel; do not forward that port from the router.
+- Keep Postgres on the internal Docker network; only local development publishes 5432.
+- Do not commit `.env`, `.deploy.env`, or database dumps.
 - Patch the base images and rebuild.
 - Use SSH keys; disable password authentication on the host.
