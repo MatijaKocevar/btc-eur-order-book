@@ -1,3 +1,3 @@
-namespace BsgOrderBook.Web.Api.Contracts;
+namespace BsgOrderBook.Web.Contracts;
 
 public sealed record OrderBookLevelResponse(decimal Price, decimal Amount);

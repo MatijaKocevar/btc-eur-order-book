@@ -1,6 +1,6 @@
 using BsgOrderBook.Web.Data;
 
-namespace BsgOrderBook.Web.Api.Contracts;
+namespace BsgOrderBook.Web.Contracts;
 
 public sealed record SnapshotSummaryResponse(
     long Id,
