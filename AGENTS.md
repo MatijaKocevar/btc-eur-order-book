@@ -7,31 +7,32 @@ Live BTC/EUR market depth dashboard for a take-home project.
 - .NET 10 minimal API, WebSocket feed from Bitstamp, PostgreSQL 19, SignalR.
 - React 19 + TypeScript 7 + Vite 8 + Tailwind CSS 4.
 - Docker Compose for local and live deployment.
-- Public, read-only, unauthenticated. No order placement.
+- Public and unauthenticated. Market data is read-only; the only mutation is the global publish interval. No order placement.
 
 ## Read first
 
 - `docs/architecture.md`
 - `docs/api.md`
+- `docs/decisions.md`
 - `docs/code-style.md`
 - `docs/security.md`
 - `docs/deployment.md`
 - `README.md`
 
-`docs/` is public. `planning/` and `.opencode/` are internal and must stay untracked.
+`docs/` is public. `.opencode/` is internal and must stay untracked. Planning notes live outside the repository.
 
 ## Non-negotiables
 
 - **Audit before display.** Insert the snapshot into PostgreSQL before updating the cache, broadcasting over SignalR, or showing it in the UI.
-- **No comments in code.** No C#, TypeScript, TSX, CSS, HTML, Docker, or Compose comments.
+- **No comments in code.** No C#, TypeScript, TSX, CSS, HTML, Docker, or Compose comments. Generated EF Core migrations are exempt.
 - **Small components.** One class or component, one reason to change. Extract collaborators instead of growing files.
 - **Names carry intent.** No abbreviations outside the domain (`Btc`, `Eur`, `Bid`, `Ask`, `Api`, `Db`, `Hub`).
 - **C# naming:** PascalCase types/methods/properties/files; `I` interfaces; `_camelCase` private fields; `s_camelCase` private static fields; PascalCase constants; camelCase locals/parameters; `Async` suffix.
 - **Frontend naming:** kebab-case files (`depth-chart.tsx`, `use-quote.ts`); PascalCase component exports; camelCase hooks.
-- **Tailwind only.** `src/index.css` contains only `@import "tailwindcss";`. No custom CSS, CSS modules, or styled-components.
+- **Tailwind only.** `src/index.css` contains only `@import 'tailwindcss';`. No custom CSS, CSS modules, or styled-components.
 - **No React Router.** One page. No Redux/Zustand.
 - **Money and BTC use `decimal` in C#.** Never `double`.
-- **No secrets in git.** Never commit `.env`, `App_Data`, database dumps, `node_modules`, `wwwroot`, `bin`, or `obj`.
+- **No secrets in git.** Never commit `.env`, `.deploy.env`, `App_Data`, database dumps, `node_modules`, `wwwroot`, `bin`, or `obj`.
 - **No commits or merges without explicit approval.** Make the change, show it, wait.
 - **Branches per task.** Never work directly on `main`; merge with `git merge --no-ff`; no pull requests.
 - **Commit messages are plain imperative sentences.** Never mention AI, agents, autopilot, planning, or this file.
@@ -40,6 +41,8 @@ Live BTC/EUR market depth dashboard for a take-home project.
 
 - One public type per file; file-scoped namespaces.
 - Minimal APIs only. Endpoints validate and map; business logic lives in services.
+- `Api/` registers routes and maps results; response records and mappers live in `Contracts/`.
+- Registration extension methods live with the layer they wire; `Program.cs` stays a composition root.
 - `OrderBookIngestionService.IngestSnapshotAsync` is the only path that audits, caches, and publishes a snapshot.
 - `BitstampOrderBookParser` owns decimal parsing and sort invariants: bids descending, asks ascending.
 - `QuoteCalculator` is pure, stateless, and never rounds internally.
@@ -118,4 +121,4 @@ git merge --no-ff <branch>
 git branch -d <branch>
 ```
 
-Do not stage with `git add .`. Do not commit `planning/` or `.opencode/`.
+Do not stage with `git add .`. Do not commit `.opencode/`, `.env`, or `.deploy.env`.

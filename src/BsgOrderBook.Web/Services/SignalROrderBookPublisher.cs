@@ -1,4 +1,4 @@
-using BsgOrderBook.Web.Api;
+using BsgOrderBook.Web.Contracts;
 using BsgOrderBook.Web.Domain;
 using BsgOrderBook.Web.Hubs;
 

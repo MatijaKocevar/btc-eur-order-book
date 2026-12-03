@@ -6,7 +6,7 @@
 ┌─────────────────────────────────────────────────────────────────────┐
 │ Browser                                                             │
 │  React + TypeScript app (Vite build)                                │
-│  app/app.tsx ── layout and wiring                                   │
+│  app.tsx ───── layout and wiring                                    │
 │  features/order-book-feed, market-depth, buy-quote                  │
 │  features/publish-settings, audit-log                               │
 │  shared/hooks, shared/types, shared/lib                             │
@@ -62,6 +62,24 @@
 **Raw JSON in the audit row.** The audit requirement is about what was actually acquired. Keeping the exact exchange payload avoids arguments about whether our parser lost information. Parsed counts/best prices are denormalized alongside it for a cheap UI listing.
 
 **Audit before broadcast.** A snapshot is persisted *before* it enters the cache or reaches a client. If the insert fails, the snapshot is logged and skipped; the previous snapshot remains live. This makes the invariant easy to state: *if a client saw it, it is in the audit table*.
+
+## Backend layout
+
+One project keeps the dependency direction visible:
+
+| Folder | Responsibility |
+|---|---|
+| `Api/` | Minimal API route registration, validation, and result mapping |
+| `Contracts/` | HTTP and SignalR response records plus the mappers that build them from domain types |
+| `Domain/` | Immutable order book and quote records; no dependencies |
+| `Data/` | EF Core context, snapshot entity, audit store, migrations |
+| `Exchange/` | Bitstamp options, WebSocket models, and the order book parser |
+| `Hubs/` | SignalR hub and hub registration |
+| `Security/` | Rate limit policies, security headers, host hardening |
+| `Services/` | Ingestion, cache, publish settings, quote calculation, WebSocket loop, publisher |
+| `Program.cs` | Composition root; registration extensions live with the layer they wire |
+
+`Api/` and `Services/` both consume `Contracts/`, so neither needs the other's response types. Registration is split into `AddOrderBookSecurity`, `AddAuditPersistence`, `AddOrderBookSignalR`, and `AddOrderBookServices`.
 
 ## Data flow
 
@@ -135,7 +153,7 @@ Average: €3,090/BTC. Worst price: €3,300.
 
 ## HTTP API
 
-The HTTP surface uses ASP.NET Core **Minimal APIs**, not MVC controllers. Each feature owns an endpoint mapping class (`OrderBookEndpoints`, `QuoteEndpoints`, `AuditEndpoints`) and `Program.cs` calls its `Map...` extension. Handlers bind query parameters and DI services, validate, call a service, and return `IResult` (`Results.Ok`, `Results.Problem`, `Results.ValidationProblem`). Business logic stays in services.
+The HTTP surface uses ASP.NET Core **Minimal APIs**, not MVC controllers. Each feature owns an endpoint mapping class (`OrderBookEndpoints`, `QuoteEndpoints`, `AuditEndpoints`, `SettingsEndpoints`) and `Program.cs` calls its `Map...` extension. Response records and their mappers live in `Contracts/`. Handlers bind query parameters and DI services, validate, call a service, and return `IResult` (`Results.Ok`, `Results.Problem`, `Results.ValidationProblem`). Business logic stays in services.
 
 | Method | Route | Response |
 |---|---|---|
@@ -223,7 +241,7 @@ Environment variable overrides work out of the box (`Bitstamp__PublishIntervalSe
 - `app` — the multi-stage image containing the Vite build and the .NET publish output.
 - `db` — `postgres:19-alpine` with a named `pgdata` volume mounted at `/var/lib/postgresql`.
 
-The app applies EF Core migrations on startup. It is a single-container deployment; multiple replicas should run migrations as a separate job. Cloudflare Tunnel terminates TLS and forwards one hostname to the app on localhost; no inbound web ports are opened.
+The app applies EF Core migrations on startup. It is a single-container deployment; multiple replicas should run migrations as a separate job. On the live host, `compose.prod.yaml` removes the database port and `compose.lan.yaml` binds `APP_PORT` (8090) on the LAN. Cloudflare Tunnel terminates TLS and forwards one hostname to `http://localhost:8090`; no port is forwarded from the internet. `deploy.sh` resets the host checkout to `origin/main` and rebuilds the stack.
 
 ## Failure behaviour
 
@@ -258,7 +276,7 @@ Components and responsibilities:
 
 | File | Responsibility |
 |---|---|
-| `app/app.tsx` | Page layout, owns the latest snapshot, wires features together |
+| `app.tsx` | Page layout, owns the latest snapshot, wires features together |
 | `features/order-book-feed/` | SignalR connection, initial fetch, reconnect, feed status, stale clock |
 | `features/market-depth/` | Chart.js depth chart and the pure bid/ask series builder, unit tested |
 | `features/buy-quote/` | BTC input, presets, debounced quote request, quote summary, amount parsing |
@@ -270,7 +288,7 @@ Components and responsibilities:
 
 The frontend is sliced by page section. A feature owns its components, hooks, API wrapper, and types, and its tests sit next to the code under test. `shared/` holds only domain-agnostic primitives and types consumed by more than one feature. A feature imports its own files and `shared/`; features do not import each other.
 
-Styling is **Tailwind CSS 4** via `@tailwindcss/vite`. Utility classes live in TSX. The only CSS file is `index.css` with `@import "tailwindcss";`. Source files are kebab-case; exported components stay PascalCase. ESLint and Prettier run with zero warnings.
+Styling is **Tailwind CSS 4** via `@tailwindcss/vite`. Utility classes live in TSX. The only CSS file is `index.css` with `@import 'tailwindcss';`. Source files are kebab-case; exported components stay PascalCase. ESLint and Prettier run with zero warnings.
 
 No React Router, no Redux/Zustand, no custom CSS, no component library.
 

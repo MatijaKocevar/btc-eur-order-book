@@ -1,4 +1,4 @@
-using BsgOrderBook.Web.Api.Contracts;
+using BsgOrderBook.Web.Contracts;
 using BsgOrderBook.Web.Security;
 using BsgOrderBook.Web.Services;
 

@@ -1,7 +1,6 @@
-using BsgOrderBook.Web.Api.Contracts;
 using BsgOrderBook.Web.Domain;
 
-namespace BsgOrderBook.Web.Api;
+namespace BsgOrderBook.Web.Contracts;
 
 public static class QuoteResponseMapper
 {

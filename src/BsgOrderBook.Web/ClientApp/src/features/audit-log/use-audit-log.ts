@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchAuditSnapshots } from './audit-api'
 import type { AuditSnapshotSummary } from './audit-types'
 
@@ -8,7 +8,7 @@ export function useAuditLog(limit = 20, intervalMs = 15_000) {
     const [error, setError] = useState<string | null>(null)
     const [refreshToken, setRefreshToken] = useState(0)
 
-    const refresh = useCallback(() => setRefreshToken((token) => token + 1), [])
+    const refresh = () => setRefreshToken((token) => token + 1)
 
     useEffect(() => {
         const controller = new AbortController()

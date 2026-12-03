@@ -22,7 +22,7 @@ These rules are part of the deliverable. The reviewer should be able to read the
 - Records for immutable data, classes for behaviour.
 - Async methods end with `Async` and accept a `CancellationToken`.
 - One public type per file; nested private types only when tiny.
-- Endpoint files contain mapping and response mapping only. Business logic lives in services.
+- Endpoint files contain route registration and response mapping calls only. Response records and their mappers live in `Contracts/`; business logic lives in services.
 - Parsing is separate from HTTP. Persistence is separate from parsing. Quote calculation is pure.
 - Target file length: under ~150 lines. If a file grows past that, extract a collaborator.
 
@@ -58,7 +58,7 @@ Files are PascalCase in C#, unlike the kebab-case React files.
 - One component or hook per file. Named exports. Props types named `<Component>Props`.
 - Code is sliced by page section under `src/features/<section>/`. Tests sit next to the source they cover. Shared code lives under `src/shared/`; features do not import each other.
 - Components render; hooks fetch and own state; `shared/lib/` is pure functions and the typed fetch wrapper. No fetching inside presentational components.
-- `app/app.tsx` owns the latest snapshot and wires features together. No other shared mutable state.
+- `app.tsx` owns the latest snapshot and wires features together. No other shared mutable state.
 - No `any`. Use `unknown` plus a small type guard when a response crosses the API boundary.
 - Every `useEffect` that subscribes or fetches returns a cleanup function.
 - Every fetch has an `AbortController` or an explicit reason not to.
@@ -74,7 +74,7 @@ Files are PascalCase in C#, unlike the kebab-case React files.
 
 ## Styling shape
 
-- Tailwind utilities only. `src/index.css` contains `@import "tailwindcss";` and nothing else.
+- Tailwind utilities only. `src/index.css` contains `@import 'tailwindcss';` and nothing else.
 - No `tailwind.config.js`; Tailwind 4 is configured in the Vite plugin.
 - Use the default palette: `slate`, `emerald`, `red`, `amber`, `sky`.
 - Responsive prefixes (`sm:`, `md:`, `lg:`) instead of media-query CSS.
